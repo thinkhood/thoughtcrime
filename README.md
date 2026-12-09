@@ -118,7 +118,7 @@ P=gno.land/r/nym-thoughtcrime001/tc/v1
 
 gnokey maketx call -pkgpath $P -func CreateThread \
   -args "Hello" -args "First post in **markdown**" -args "gno,test" \
-  -send 100000ugnot -gas-fee 60000ugnot -gas-wanted 30000000 \
+  -send 100000ugnot -gas-fee 90000ugnot -gas-wanted 45000000 \
   -broadcast -chainid onyx-1 -remote $R mykey
 
 gnokey maketx call -pkgpath $P -func Reply -args 1 -args 0 -args "A reply" \
@@ -150,7 +150,7 @@ Limits: body 4096 B, title 120 B, nickname 24 chars, bio 512 B, 5 tags × 24 cha
 
 | Action | Forum fee | Gas offered | Storage deposit |
 |---|---:|---:|---:|
-| New thread | 0.1 GNOT | 0.06 GNOT | ≈ 1.06 GNOT, plus ≈ 0.8 GNOT for each tag never used before |
+| New thread | 0.1 GNOT | 0.09 GNOT | ≈ 1.06 GNOT, plus ≈ 0.8 GNOT for each tag never used before (up to ≈ 5.4 GNOT with 5 new tags and a full body) |
 | Reply | 0.01 GNOT | 0.03 GNOT | ≈ 0.2–0.35 GNOT |
 | Vote | — | 0.03 GNOT | ≈ 0.1–0.25 GNOT for a first vote, 0 when changing it |
 | Tip | 1% of the amount | 0.026 GNOT | 0 |

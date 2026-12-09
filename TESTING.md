@@ -31,7 +31,7 @@ cd frontend/test && npm install && npx playwright install chromium && npm test
 
 ## 3. Live test on Onyx (onyx-1), 9 December 2026
 
-Realm: `gno.land/r/nym-thoughtcrime001/tc/v1`. Second user: `g1nfqy0c6ue96zhl97v7psa7ufyhmpmxh4gqd790` ("wanderer"). Every transaction used the gas limits the web app now uses, with a gas price of 2 ugnot per 1000 gas.
+Realm: `gno.land/r/nym-thoughtcrime001/tc/v1`. Second user: `g1nfqy0c6ue96zhl97v7psa7ufyhmpmxh4gqd790` ("wanderer"). Every transaction used a gas price of 2 ugnot per 1000 gas, with a 30 M gas limit for threads and 12–15 M for other calls. Later seeding from three more accounts showed that a thread with several new tags needs about 33 M gas, so the web app now allows 45 M for `CreateThread`.
 
 | Action | Block | Gas used | Storage added | Total cost | Tx hash |
 |---|---:|---:|---:|---:|---|
@@ -73,7 +73,7 @@ Realm: `gno.land/r/nym-thoughtcrime001/tc/v1`. Second user: `g1nfqy0c6ue96zhl97v
 
 | Action | Forum fee | Gas | Storage deposit |
 |---|---:|---:|---:|
-| New thread | 0.1 GNOT | 0.06 GNOT | ≈ 1.06 GNOT; ≈ 0.8 GNOT more for each tag never used before |
+| New thread | 0.1 GNOT | 0.09 GNOT | ≈ 1.06 GNOT; ≈ 0.8 GNOT more for each tag never used before (worst case, 5 new tags and a 4 KB body: ≈ 5.4 GNOT) |
 | Reply | 0.01 GNOT | 0.03 GNOT | ≈ 0.2–0.35 GNOT |
 | Vote | — | 0.03 GNOT | ≈ 0.1–0.25 GNOT for a first vote, 0 when changing it |
 | Tip | 1% of the amount | 0.026 GNOT | 0 |

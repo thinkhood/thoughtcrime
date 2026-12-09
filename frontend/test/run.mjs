@@ -198,8 +198,8 @@ await t('tx dialog: tight gas and full cost shown; gnokey command matches', asyn
   await p.locator('#app input.f').first().fill('T'); await p.locator('#nbody').fill('B');
   await p.locator('#app button.btn.pri').click(); await p.waitForSelector('.modal pre');
   const cmd = await p.locator('.modal pre').innerText(), box = await p.locator('.modal').innerText();
-  ok(cmd.includes('-gas-fee 60000ugnot -gas-wanted 30000000'), cmd);
-  ok(box.includes('Forum fee: 0.1 GNOT') && box.includes('gas up to 0.06 GNOT') && box.includes('storage deposit'), box);
+  ok(cmd.includes('-gas-fee 90000ugnot -gas-wanted 45000000'), cmd);
+  ok(box.includes('Forum fee: 0.1 GNOT') && box.includes('gas up to 0.09 GNOT') && box.includes('storage deposit'), box);
 });
 await t('Adena tx: gas passed to wallet, view refreshes once the RPC node reaches the tx block', async () => {
   let height = 40, qevals = 0;
