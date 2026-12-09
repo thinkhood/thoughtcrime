@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Thoughtcrime</title>
+<meta name="description" content="Decentralized discussion beyond centralized control. Forum running fully on-chain on gno.land.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22512%22%20height=%22512%22%20viewBox=%220%200%20512%20512%22%3E%3Crect%20x=%2228%22%20y=%2228%22%20width=%22456%22%20height=%22456%22%20rx=%22100%22%20fill=%22%235b3df5%22/%3E%3Cpath%20d=%22M143%20137%20H369%20Q392%20137%20392%20160%20V175%20Q392%20198%20369%20198%20H291%20V368%20Q291%20391%20268%20391%20H244%20Q221%20391%20221%20368%20V198%20H143%20Q120%20198%20120%20175%20V160%20Q120%20137%20143%20137%20Z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6fb;--bg2:#f8f9fd;--card:#ffffff;--card2:#eef1f8;--line:#e2e6f0;
+  --txt:#171b2b;--mut:#5f6b85;--acc:#5b3df5;--acc2:#4327d6;--up:var(--acc);--down:#c8264b;
+  --shadow:0 1px 2px rgba(25,35,80,.05),0 8px 24px rgba(25,35,80,.07);--shadow-sm:0 1px 2px rgba(25,35,80,.06);
+  --veil:rgba(20,25,50,.4);--r:16px;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#0b0d12;--bg2:#11141b;--card:#151922;--card2:#1b2030;--line:#252b3b;
+  --txt:#e8eaf0;--mut:#8b93a7;--acc:#8f75ff;--acc2:#6f52f0;--up:var(--acc);--down:#f2647f;
+  --shadow:0 10px 30px rgba(0,0,0,.35);--shadow-sm:0 1px 2px rgba(0,0,0,.3);--veil:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1000px 520px at 85% -10%,color-mix(in srgb,var(--acc) 10%,transparent),transparent),var(--bg);background-attachment:fixed;
+  color:var(--txt);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;min-height:100vh}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;color:var(--txt)!important;letter-spacing:-.02em}
+.logo .mark{width:36px;height:36px;flex:none;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--acc) 30%,transparent))}
+.grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;font-weight:600}
+.btn.sm{padding:4px 10px;font-size:.85rem;border-radius:8px}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.search{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:260px;width:100%}
+.search input{background:none;border:0;padding:8px 12px;outline:0;width:100%}
+.hero{padding:34px 0 10px}
+.hero h1{margin:0;font-size:clamp(1.8rem,4vw,2.6rem);letter-spacing:-.03em;line-height:1.1}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);margin:.5rem 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chip{padding:5px 13px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:.88rem;cursor:pointer}
+.chip:hover,.chip.on{color:var(--txt);border-color:var(--acc);text-decoration:none}
+.chip.on{background:color-mix(in srgb,var(--acc) 22%,var(--card))}
+.bar{display:flex;align-items:center;gap:10px;margin:18px 0 12px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:1.25rem}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs a{padding:4px 12px;border-radius:7px;color:var(--mut);font-size:.9rem}
+.tabs a.on{background:var(--card2);color:var(--txt)}.tabs a:hover{text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.row{display:flex;gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;transition:.15s}
+.row:hover{border-color:color-mix(in srgb,var(--acc) 60%,var(--line));transform:translateY(-1px)}
+.score{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;font-weight:700;color:var(--mut)}
+.score.pos{color:var(--up)}.score.neg{color:var(--down)}.score small{font-weight:400;font-size:.68rem;color:var(--mut)}
+.row h3{margin:0 0 4px;font-size:1.08rem;line-height:1.3}
+.row h3 a{color:var(--txt)}.row h3 a:hover{color:var(--acc);text-decoration:none}
+.meta{color:var(--mut);font-size:.85rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.tag{color:var(--acc);font-size:.82rem}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.68rem;font-weight:700;color:#fff;vertical-align:middle;margin-right:5px}
+.who{color:var(--txt);font-weight:600}
+.post{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:12px}
+.post.op{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));box-shadow:var(--shadow)}
+.post.flash{animation:fl 1.6s}@keyframes fl{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:none}}
+.post-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.88rem;color:var(--mut)}
+.post-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:.88rem}
+.vote{display:inline-flex;align-items:center;gap:2px;background:var(--card2);border-radius:99px;padding:2px}
+.vote button{background:none;border:0;cursor:pointer;border-radius:99px;width:28px;height:28px;color:var(--mut)}
+.vote button:hover{background:var(--line);color:var(--txt)}
+.vote b{min-width:24px;text-align:center}
+.qt{border-left:3px solid var(--acc);padding:4px 12px;margin:0 0 10px;color:var(--mut);background:var(--card2);border-radius:0 8px 8px 0;font-size:.9rem;cursor:pointer}
+.md{overflow-wrap:anywhere}
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md .p{margin:.7em 0;white-space:pre-wrap}
+.md h1,.md h2,.md h3,.md h4{margin:1em 0 .4em;line-height:1.25}
+.md h1{font-size:1.5rem}.md h2{font-size:1.3rem}.md h3{font-size:1.15rem}
+.md code{background:var(--card2);padding:1px 6px;border-radius:6px;font:.88em ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--bg2);border:1px solid var(--line);padding:12px;border-radius:10px;overflow:auto}
+.md pre code{background:none;padding:0}
+.md blockquote{margin:.7em 0;border-left:3px solid var(--line);padding:2px 14px;color:var(--mut)}
+.md img{max-width:100%;border-radius:10px;display:block;margin:.6em 0}
+.md ul,.md ol{padding-left:1.4em}.md hr{border:0;border-top:1px solid var(--line)}
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:22px 0;color:var(--mut)}
+.empty,.err{text-align:center;color:var(--mut);padding:40px 10px}
+.err{color:var(--down)}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp .8s linear infinite;margin:50px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
+input.f,select.f,textarea.f{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:0}
+input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--acc)}
+textarea.f{min-height:150px;resize:vertical;font-family:inherit}
+.cnt{font-size:.8rem;color:var(--mut);text-align:right}.cnt.bad{color:var(--down)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.split{grid-template-columns:1fr}.row{padding:12px}}
+.prev{background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;min-height:60px}
+.modal{position:fixed;inset:0;background:var(--veil);display:grid;place-items:center;z-index:50;padding:16px;backdrop-filter:blur(4px)}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 6px}
+.modal pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:12px;z-index:60;box-shadow:var(--shadow);max-width:90vw}
+footer{color:var(--mut);font-size:.82rem;text-align:center;padding:40px 0 50px}
+.kv{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+/* ---------- video player ---------- */
+.vp{position:relative;background:#000;border-radius:12px;overflow:hidden;margin:.8em 0;max-width:100%;outline:0;user-select:none;-webkit-user-select:none}
+.vp:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.vp video{display:block;width:100%;max-height:70vh;background:#000;cursor:pointer}
+.vp.fs video{max-height:100vh;height:100%}
+.vp .big{position:absolute;inset:0 0 46px 0;display:grid;place-items:center;pointer-events:none;transition:opacity .2s}
+.vp .big span{width:68px;height:68px;border-radius:50%;background:color-mix(in srgb,var(--acc) 88%,transparent);display:grid;place-items:center;color:#fff;font-size:26px;padding-left:5px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.vp.playing .big{opacity:0}
+.vp .ctl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:16px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.82));color:#fff;transition:opacity .25s}
+.vp.playing.idle .ctl{opacity:0;pointer-events:none}.vp.playing.idle video{cursor:none}
+.vp .ctl button{background:none;border:0;color:#fff;cursor:pointer;min-width:30px;height:30px;border-radius:8px;font-size:15px;padding:0 4px}
+.vp .ctl button:hover{background:rgba(255,255,255,.18)}
+.vp .t{font-size:.78rem;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
+.vp input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:5px;outline:0;cursor:pointer;margin:0}
+.vp .seek{flex:1;min-width:60px;background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(255,255,255,.45) var(--p,0%),rgba(255,255,255,.45) var(--b,0%),rgba(255,255,255,.2) var(--b,0%))}
+.vp .vol{width:64px;background:linear-gradient(90deg,#fff var(--p,100%),rgba(255,255,255,.25) var(--p,100%))}
+.vp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 50%,transparent)}
+.vp input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#fff}
+.vp .msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#fff;background:rgba(0,0,0,.75);padding:20px}
+.vp.bad .msg{display:grid}.vp.bad .big,.vp.bad .ctl{display:none}
+.vp.aud{background:var(--card2);border:1px solid var(--line)}
+.vp.aud .ttl{padding:12px 14px 0;font-size:.88rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp.aud audio{display:none}.vp.aud .big{display:none}
+.vp.aud .ctl,.vp.aud.playing.idle .ctl{position:static;background:none;color:var(--txt);opacity:1;pointer-events:auto;padding:8px 10px 10px}
+.vp.aud .ctl button{color:var(--txt)}.vp.aud .ctl button:hover{background:var(--line)}
+.vp.aud .seek{background:linear-gradient(90deg,var(--acc) var(--p,0%),color-mix(in srgb,var(--mut) 55%,transparent) var(--p,0%),color-mix(in srgb,var(--mut) 55%,transparent) var(--b,0%),var(--line) var(--b,0%))}
+.vp.aud .vol{background:linear-gradient(90deg,var(--txt) var(--p,100%),var(--line) var(--p,100%))}
+.vp.aud .msg{background:var(--card2);color:var(--txt)}
+.mcard{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:.7em 0}
+.mcard .ic{font-size:1.5rem}.mcard small{color:var(--mut)}.mcard .grow{min-width:0;overflow-wrap:anywhere}
+.vf{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin:.7em 0;background:#000;display:block}
+.pdfw{margin:.7em 0}.pf{width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff;display:block;margin-bottom:6px}
+@media(max-width:560px){.vp .vol,.vp .skip{display:none}}
+/* ---------- polish ---------- */
+body{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+header.top{background:color-mix(in srgb,var(--card) 82%,transparent);box-shadow:var(--shadow-sm)}
+.logo .mark{width:36px;height:36px;flex:none;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--acc) 30%,transparent))}
+.btn{box-shadow:var(--shadow-sm);font-weight:500}
+.btn:hover{box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 18%,transparent)}
+.btn.pri{box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 38%,transparent)}
+.btn.pri:hover{filter:brightness(1.06);text-decoration:none}
+.btn.ghost{box-shadow:none}
+select.btn{padding-right:8px;max-width:120px;appearance:auto}
+.search{box-shadow:var(--shadow-sm)}.search:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.hero{margin:22px 0 4px;padding:34px 30px;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card) 75%)}
+.hero p{font-size:1.05rem;max-width:60ch}
+.chip{box-shadow:var(--shadow-sm);transition:.15s}
+.chip.on{color:var(--acc);font-weight:600}
+.row{box-shadow:var(--shadow-sm);position:relative}
+.row:hover{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);opacity:0;transition:.15s}
+.row:hover::before{opacity:1}
+.score{background:var(--card2);border-radius:12px;padding:6px 4px;align-self:flex-start;min-width:50px}
+.tag{background:color-mix(in srgb,var(--acc) 9%,transparent);padding:0 8px;border-radius:99px}
+.tag:hover{text-decoration:none;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.post{box-shadow:var(--shadow-sm)}
+.post.op{border-left:4px solid var(--acc)}
+.md code{color:color-mix(in srgb,var(--acc) 70%,var(--txt))}
+.md a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+input.f,select.f,textarea.f{box-shadow:inset 0 1px 2px rgba(25,35,80,.04)}
+input.f:focus,select.f:focus,textarea.f:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+.prev{background:var(--bg2)}
+.modal .box{box-shadow:0 24px 60px rgba(10,15,40,.3)}
+.toast{background:var(--txt);color:var(--bg);border:0}
+.vp{box-shadow:var(--shadow)}
+.tabs{box-shadow:var(--shadow-sm)}.tabs a.on{background:var(--card);box-shadow:var(--shadow-sm);color:var(--acc);font-weight:600}
+.tabs{background:var(--card2)}
+footer{border-top:1px solid var(--line);margin-top:30px}
+::selection{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+.skip{position:absolute;left:12px;top:-70px;background:var(--acc);color:#fff;padding:8px 14px;border-radius:10px;z-index:100;font-weight:600}.skip:focus{top:10px;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main:focus{outline:none}
+.banner{display:block;width:100%;margin:12px 0;padding:10px 14px;border-radius:12px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc);font-weight:600;cursor:pointer}
+.rl{margin:10px auto 0;max-width:560px}.rl summary{cursor:pointer;color:var(--mut)}.rl form{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.rl input{flex:1 1 260px;font:.82rem ui-monospace,Menlo,Consolas,monospace}
+#rb[hidden]{display:none}#rb{cursor:default;background:color-mix(in srgb,var(--down) 10%,var(--card));border-color:var(--down);color:var(--txt)}
+.al{display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer}
+.mcard{flex-wrap:wrap}.mcard .grow{flex:1 1 180px}
+.btn.sm{min-height:30px}
+@media(max-width:700px){
+  header.top{position:static}
+  header.top .wrap{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px;gap:8px}
+  .search{order:10;flex:1 1 100%;max-width:none}
+  select.btn{max-width:96px}.logo{font-size:1.05rem}
+  .hero{padding:22px 18px}.post{padding:14px}
+  .btn{padding:7px 11px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#/" id="skip" data-i="skip"></a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#/"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" aria-hidden="true" focusable="false" class="mark" viewBox="0 0 512 512"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs><rect x="28" y="28" width="456" height="456" rx="100" fill="url(#lg)"/><path d="M143 137 H369 Q392 137 392 160 V175 Q392 198 369 198 H291 V368 Q291 391 268 391 H244 Q221 391 221 368 V198 H143 Q120 198 120 175 V160 Q120 137 143 137 Z" fill="#fff"/></svg>Thoughtcrime</a>
+  <form class="search" id="sf"><input id="sq" data-ip="searchPh" autocomplete="off"></form>
+  <span class="grow"></span>
+  <a class="btn pri" href="#/new" data-i="newThread"></a>
+  <button class="btn" id="wbtn" data-it="wallet"></button>
+  <button class="btn ghost" id="theme" data-it="theme">◐</button>
+  <select id="lang" class="btn ghost" data-it="language"></select>
+</div></header>
+<div class="wrap"><div id="rb" class="banner" role="status" hidden></div></div>
+<main class="wrap" id="app" tabindex="-1"></main>
+<footer class="wrap">
+  <div><span data-i="footStatic"></span> <code id="fr"></code></div>
+  <div><a id="gw" target="_blank" rel="noopener" data-i="footGnoweb"></a> · <span data-i="footPrivacy"></span></div>
+  <label class="al"><input type="checkbox" id="autoload"> <span data-i="autoload"></span></label>
+  <details class="rl"><summary data-i="realmLabel"></summary>
+    <form id="rf"><input id="ri" class="f" spellcheck="false" autocomplete="off" aria-label="Realm"> <button class="btn sm pri" data-i="realmApply"></button> <button type="button" id="rreset" class="btn sm" data-i="realmReset"></button></form>
+  </details>
+</footer>
+
+<script>
+"use strict";
+/* ================= CONFIG — edit these to point to another deployment ================= */
+const CFG = {
+  realm:  "gno.land/r/nym-thoughtcrime001/tc/v1",   // default logic realm; overridable at runtime, see "Realm" in the footer or ?realm=
+  rpc:    "https://rpc.onyx.testnets.gno.land:443",
+  chain:  "onyx-1",
+  gnoweb: "https://onyx.testnets.gno.land",
+  ipfs:   "https://ipfs.io/ipfs/",          // gateway used for ipfs:// links
+  feeThread: 100000, feeReply: 10000,        // ugnot; defaults, replaced at startup by the realm's FeesJSON() (owner-adjustable)
+  maxBody: 4096, maxTitle: 120, pageSize: 10, pollMs: 30000,
+};
+CFG.defaultRealm = CFG.realm;
+const REALM_RE = /^gno\.land\/r\/[a-z0-9_-]+(\/[a-z0-9_-]+)+$/;
+// realm to use: ?realm=… (this visit only) > saved choice (footer) > default
+{ const qr = new URLSearchParams(location.search).get("realm"), sv = localStorage.getItem("tc.realm");
+  CFG.realm = REALM_RE.test(qr || "") ? qr : REALM_RE.test(sv || "") ? sv : CFG.defaultRealm; }
+const REALM_URL = "/" + CFG.realm.replace(/^gno\.land\//, "");
+
+/* ================= i18n ================= */
+const LANGS = { en:"English", pl:"Polski", ko:"한국어", de:"Deutsch", fr:"Français", ja:"日本語", zh:"中文", es:"Español", pt:"Português" };
+const I18N = {
+en: {
+  searchPh:"Search…", newThread:"+ New thread", connect:"Connect", wallet:"Wallet", theme:"Theme", language:"Language",
+  footStatic:"Static frontend · data and logic live on-chain at", footGnoweb:"Open in GnoWeb", footPrivacy:"No cookies, no tracking, no server.",
+  heroA:"Decentralized discussion ", heroB:"beyond centralized control.",
+  heroP:"Every post lives on the gno.land blockchain. No admins, no servers, no takedowns. Images, video, audio and PDFs embed right here.",
+  metaDesc:"Decentralized discussion beyond centralized control. Forum running fully on-chain on gno.land.",
+  playerVideo:"Video player", playerAudio:"Audio player", play:"Play / pause (Space)", back10:"Back 10 s (J)", fwd10:"Forward 10 s (L)",
+  mute:"Mute (M)", volume:"Volume", seek:"Seek", speed:"Playback speed", fullscreen:"Fullscreen (F)",
+  cantPlay:"This media cannot be played in the browser.", openFile:"Open the file directly",
+  ytTitle:"YouTube video", vimeoTitle:"Vimeo video", clickLoad:"Click to load — this connects to {host}", load:"Load", open:"Open ↗",
+  pdfDoc:"PDF document", preview:"Preview", openTab:"Open in new tab ↗", fileCard:"File — opens/downloads from an external host", download:"Download ↗",
+  noAdena:"Adena wallet not found. You can still sign with gnokey (shown for each action).", walletErr:"Wallet: {m}",
+  cost:"Cost: {n} GNOT + gas", free:"Free (gas only)", signAdena:"Sign with Adena", adenaMissing:"Adena not detected", waiting:"Waiting for wallet…",
+  notConnected:"wallet not connected", txSent:"Transaction sent ✓", failed:"Failed: {m}", copyCmd:"Copy gnokey command", copied:"Copied", copyFailed:"Copy failed",
+  cancel:"Cancel", gnokeyLabel:"gnokey (use any key, e.g. after the CLI setup from the README)",
+  tipLabel:"Tip amount (GNOT, min 0.0001; 1% goes to the protocol)", tipTitle:"Send a tip", upvote:"Upvote", downvote:"Downvote",
+  loadErr:"Could not load data: {m}. The chain RPC may be unreachable.", prev:"← Prev", next:"Next →", score:"score",
+  noThreadsHome:"No threads yet. Be the first to start one.", nothingHere:"Nothing here yet.", searchH:"Search: {q}", noResults:"No results.",
+  tip:"💸 Tip", reply:"↩ Reply", threadNF:"Thread not found.", backAll:"← All threads", oldest:"Oldest first", top:"Top", newest:"Newest",
+  repliesH:"Replies ({n})", replyH:"Reply", replyingTo:"Replying to", theThread:"the thread", postReply:"Post reply",
+  writeFirst:"Write something first", tooLong:"Too long",
+  msgLabel:"Message (Markdown) — paste links to images, video, audio, PDF, YouTube/Vimeo or use “Insert media”", sayPh:"Say something…",
+  bytes:"{n} / {max} bytes", insertMedia:"🖼 Insert media", mediaPrompt:"Media URL — image, video, audio, PDF, YouTube/Vimeo (https://… or ipfs://CID/file):",
+  unsupportedUrl:"Unsupported URL (use https:// or ipfs:// and a known file extension)",
+  newThreadH:"New thread", titleLabel:"Title (one line, max 120 bytes)", tagsLabel:"Tags (optional, comma-separated, up to 5, a-z 0-9 _ -)",
+  createThread:"Create thread", titleMsgReq:"Title and message are required", titleLong:"Title too long", msgLong:"Message too long",
+  profileNF:"Profile not found.", setNick:"Set nickname", setBio:"Set bio", nickPrompt:"Nickname (A-Za-z0-9_-, max 24; empty = remove):",
+  bioPrompt:"Bio (max 512 bytes):", threadsH:"Threads", noThreads:"No threads.", allThreads:"All threads", pageNF:"Page not found.",
+  errTaken:"That nickname is already taken.",
+  errOwnVote:"You can't vote on your own post.",
+  errOwnTip:"You can't tip yourself.",
+  errMinTip:"The minimum tip is 0.0001 GNOT.",
+  errNoThread:"This thread does not exist.",
+  errNoReply:"This reply does not exist.",
+  errNick:"Invalid nickname (letters, digits, _ and -, max 24).",
+  errBio:"The bio is too long (max 512 bytes).",
+  errBody:"The message is empty or too long (max 4096 bytes).",
+  errTitle:"Invalid title (1–120 bytes, one line).",
+  errTags:"Invalid tags (up to 5, a-z 0-9 _ -).",
+  errFee:"Wrong amount attached to the transaction.",
+  errFunds:"Not enough GNOT in the wallet to pay the fee and gas.",
+  errRejected:"The request was rejected in the wallet.",
+  newReplies:"{n} new replies — click to refresh",
+  copyLink:"Copy link",
+  linkCopied:"Link copied",
+  ok:"OK",
+  mediaFrom:"{kind} from {host}",
+  mediaSub:"Loading it reveals your IP address to that host.",
+  always:"Always allow {host}",
+  autoload:"Load external media automatically",
+  skip:"Skip to content",
+  kImage:"Image",
+  kVideo:"Video",
+  kAudio:"Audio",
+  realmLabel:"Realm (advanced)",
+  realmApply:"Apply",
+  realmReset:"Reset to default",
+  realmCustom:"Using a custom realm: {r}",
+  realmBad:"Invalid realm path (gno.land/r/<namespace>/<name>).",
+},
+pl: {
+  searchPh:"Szukaj…", newThread:"+ Nowy wątek", connect:"Połącz", wallet:"Portfel", theme:"Motyw", language:"Język",
+  footStatic:"Statyczny frontend · dane i logika działają on-chain pod adresem", footGnoweb:"Otwórz w GnoWeb", footPrivacy:"Bez ciasteczek, śledzenia i serwera.",
+  heroA:"Zdecentralizowana dyskusja ", heroB:"poza centralną kontrolą.",
+  heroP:"Każdy wpis żyje na blockchainie gno.land. Bez administratorów, serwerów i cenzury. Obrazy, wideo, audio i PDF osadzają się tutaj.",
+  metaDesc:"Zdecentralizowana dyskusja poza centralną kontrolą. Forum działające w całości on-chain na gno.land.",
+  playerVideo:"Odtwarzacz wideo", playerAudio:"Odtwarzacz audio", play:"Odtwarzaj / pauza (Spacja)", back10:"Cofnij 10 s (J)", fwd10:"Do przodu 10 s (L)",
+  mute:"Wycisz (M)", volume:"Głośność", seek:"Przewiń", speed:"Prędkość odtwarzania", fullscreen:"Pełny ekran (F)",
+  cantPlay:"Tego pliku nie można odtworzyć w przeglądarce.", openFile:"Otwórz plik bezpośrednio",
+  ytTitle:"Film z YouTube", vimeoTitle:"Film z Vimeo", clickLoad:"Kliknij, aby wczytać — nawiąże to połączenie z {host}", load:"Wczytaj", open:"Otwórz ↗",
+  pdfDoc:"Dokument PDF", preview:"Podgląd", openTab:"Otwórz w nowej karcie ↗", fileCard:"Plik — otwierany/pobierany z zewnętrznego hosta", download:"Pobierz ↗",
+  noAdena:"Nie znaleziono portfela Adena. Nadal możesz podpisać przez gnokey (komenda przy każdej akcji).", walletErr:"Portfel: {m}",
+  cost:"Koszt: {n} GNOT + gaz", free:"Bezpłatne (tylko gaz)", signAdena:"Podpisz w Adena", adenaMissing:"Nie wykryto Adena", waiting:"Czekam na portfel…",
+  notConnected:"portfel nie jest połączony", txSent:"Transakcja wysłana ✓", failed:"Błąd: {m}", copyCmd:"Kopiuj komendę gnokey", copied:"Skopiowano", copyFailed:"Nie udało się skopiować",
+  cancel:"Anuluj", gnokeyLabel:"gnokey (dowolny klucz, np. po konfiguracji CLI z README)",
+  tipLabel:"Kwota napiwku (GNOT, min. 0,0001; 1% trafia do protokołu)", tipTitle:"Wyślij napiwek", upvote:"Głos w górę", downvote:"Głos w dół",
+  loadErr:"Nie udało się wczytać danych: {m}. RPC łańcucha może być niedostępne.", prev:"← Wstecz", next:"Dalej →", score:"wynik",
+  noThreadsHome:"Brak wątków. Rozpocznij pierwszy.", nothingHere:"Nic tu jeszcze nie ma.", searchH:"Szukaj: {q}", noResults:"Brak wyników.",
+  tip:"💸 Napiwek", reply:"↩ Odpowiedz", threadNF:"Nie znaleziono wątku.", backAll:"← Wszystkie wątki", oldest:"Od najstarszych", top:"Najlepsze", newest:"Najnowsze",
+  repliesH:"Odpowiedzi ({n})", replyH:"Odpowiedź", replyingTo:"Odpowiedź na", theThread:"wątek", postReply:"Wyślij odpowiedź",
+  writeFirst:"Najpierw coś napisz", tooLong:"Za długie",
+  msgLabel:"Treść (Markdown) — wklej linki do obrazów, wideo, audio, PDF, YouTube/Vimeo lub użyj „Wstaw multimedia”", sayPh:"Napisz coś…",
+  bytes:"{n} / {max} bajtów", insertMedia:"🖼 Wstaw multimedia", mediaPrompt:"Adres multimediów — obraz, wideo, audio, PDF, YouTube/Vimeo (https://… lub ipfs://CID/plik):",
+  unsupportedUrl:"Nieobsługiwany adres (użyj https:// lub ipfs:// i znanego rozszerzenia pliku)",
+  newThreadH:"Nowy wątek", titleLabel:"Tytuł (jedna linia, maks. 120 bajtów)", tagsLabel:"Tagi (opcjonalne, po przecinku, do 5, a-z 0-9 _ -)",
+  createThread:"Utwórz wątek", titleMsgReq:"Tytuł i treść są wymagane", titleLong:"Tytuł jest za długi", msgLong:"Treść jest za długa",
+  profileNF:"Nie znaleziono profilu.", setNick:"Ustaw pseudonim", setBio:"Ustaw opis", nickPrompt:"Pseudonim (A-Za-z0-9_-, maks. 24; puste = usuń):",
+  bioPrompt:"Opis (maks. 512 bajtów):", threadsH:"Wątki", noThreads:"Brak wątków.", allThreads:"Wszystkie wątki", pageNF:"Nie znaleziono strony.",
+  errTaken:"Ten pseudonim jest już zajęty.",
+  errOwnVote:"Nie możesz głosować na własny wpis.",
+  errOwnTip:"Nie możesz wysłać napiwku sobie.",
+  errMinTip:"Minimalny napiwek to 0,0001 GNOT.",
+  errNoThread:"Taki wątek nie istnieje.",
+  errNoReply:"Taka odpowiedź nie istnieje.",
+  errNick:"Nieprawidłowy pseudonim (litery, cyfry, _ i -, maks. 24).",
+  errBio:"Opis jest za długi (maks. 512 bajtów).",
+  errBody:"Treść jest pusta lub za długa (maks. 4096 bajtów).",
+  errTitle:"Nieprawidłowy tytuł (1–120 bajtów, jedna linia).",
+  errTags:"Nieprawidłowe tagi (do 5, a-z 0-9 _ -).",
+  errFee:"Do transakcji dołączono złą kwotę.",
+  errFunds:"Za mało GNOT w portfelu na opłatę i gaz.",
+  errRejected:"Żądanie zostało odrzucone w portfelu.",
+  newReplies:"{n} nowych odpowiedzi — kliknij, aby odświeżyć",
+  copyLink:"Kopiuj link",
+  linkCopied:"Skopiowano link",
+  ok:"OK",
+  mediaFrom:"{kind} z {host}",
+  mediaSub:"Wczytanie ujawni Twój adres IP temu hostowi.",
+  always:"Zawsze zezwalaj: {host}",
+  autoload:"Wczytuj zewnętrzne multimedia automatycznie",
+  skip:"Przejdź do treści",
+  kImage:"Obraz",
+  kVideo:"Wideo",
+  kAudio:"Audio",
+  realmLabel:"Realm (zaawansowane)",
+  realmApply:"Zastosuj",
+  realmReset:"Przywróć domyślny",
+  realmCustom:"Używany jest niestandardowy realm: {r}",
+  realmBad:"Nieprawidłowa ścieżka realmu (gno.land/r/<przestrzeń>/<nazwa>).",
+},
+ko: {
+  searchPh:"검색…", newThread:"+ 새 글", connect:"연결", wallet:"지갑", theme:"테마", language:"언어",
+  footStatic:"정적 프런트엔드 · 데이터와 로직은 온체인에 있습니다:", footGnoweb:"GnoWeb에서 열기", footPrivacy:"쿠키 없음, 추적 없음, 서버 없음.",
+  heroA:"탈중앙화 토론, ", heroB:"중앙의 통제를 넘어서.",
+  heroP:"모든 글은 gno.land 블록체인에 저장됩니다. 관리자도, 서버도, 삭제도 없습니다. 이미지, 동영상, 오디오, PDF를 여기서 바로 볼 수 있습니다.",
+  metaDesc:"중앙의 통제를 넘어선 탈중앙화 토론. gno.land에서 완전히 온체인으로 동작하는 포럼.",
+  playerVideo:"동영상 플레이어", playerAudio:"오디오 플레이어", play:"재생 / 일시정지 (스페이스)", back10:"10초 뒤로 (J)", fwd10:"10초 앞으로 (L)",
+  mute:"음소거 (M)", volume:"볼륨", seek:"탐색", speed:"재생 속도", fullscreen:"전체 화면 (F)",
+  cantPlay:"이 미디어는 브라우저에서 재생할 수 없습니다.", openFile:"파일 직접 열기",
+  ytTitle:"YouTube 동영상", vimeoTitle:"Vimeo 동영상", clickLoad:"클릭하여 불러오기 — {host}에 연결됩니다", load:"불러오기", open:"열기 ↗",
+  pdfDoc:"PDF 문서", preview:"미리보기", openTab:"새 탭에서 열기 ↗", fileCard:"파일 — 외부 호스트에서 열기/다운로드", download:"다운로드 ↗",
+  noAdena:"Adena 지갑을 찾을 수 없습니다. 각 동작에 표시되는 gnokey로 서명할 수 있습니다.", walletErr:"지갑: {m}",
+  cost:"비용: {n} GNOT + 가스", free:"무료 (가스만)", signAdena:"Adena로 서명", adenaMissing:"Adena가 감지되지 않음", waiting:"지갑 응답 대기 중…",
+  notConnected:"지갑이 연결되지 않았습니다", txSent:"트랜잭션 전송됨 ✓", failed:"실패: {m}", copyCmd:"gnokey 명령 복사", copied:"복사됨", copyFailed:"복사 실패",
+  cancel:"취소", gnokeyLabel:"gnokey (아무 키나 사용, 예: README의 CLI 설정 후)",
+  tipLabel:"팁 금액 (GNOT, 최소 0.0001, 1%는 프로토콜로 전송)", tipTitle:"팁 보내기", upvote:"추천", downvote:"비추천",
+  loadErr:"데이터를 불러올 수 없습니다: {m}. 체인 RPC에 연결할 수 없을 수 있습니다.", prev:"← 이전", next:"다음 →", score:"점수",
+  noThreadsHome:"아직 글이 없습니다. 첫 글을 작성해 보세요.", nothingHere:"아직 아무것도 없습니다.", searchH:"검색: {q}", noResults:"결과가 없습니다.",
+  tip:"💸 팁", reply:"↩ 답글", threadNF:"글을 찾을 수 없습니다.", backAll:"← 모든 글", oldest:"오래된 순", top:"인기순", newest:"최신순",
+  repliesH:"답글 ({n})", replyH:"답글", replyingTo:"답글 대상", theThread:"원글", postReply:"답글 등록",
+  writeFirst:"먼저 내용을 입력하세요", tooLong:"너무 깁니다",
+  msgLabel:"내용 (Markdown) — 이미지, 동영상, 오디오, PDF, YouTube/Vimeo 링크를 붙여넣거나 “미디어 삽입”을 사용하세요", sayPh:"내용을 입력하세요…",
+  bytes:"{n} / {max} 바이트", insertMedia:"🖼 미디어 삽입", mediaPrompt:"미디어 URL — 이미지, 동영상, 오디오, PDF, YouTube/Vimeo (https://… 또는 ipfs://CID/파일):",
+  unsupportedUrl:"지원하지 않는 URL입니다 (https:// 또는 ipfs:// 와 알려진 파일 확장자를 사용하세요)",
+  newThreadH:"새 글", titleLabel:"제목 (한 줄, 최대 120바이트)", tagsLabel:"태그 (선택, 쉼표로 구분, 최대 5개, a-z 0-9 _ -)",
+  createThread:"글 만들기", titleMsgReq:"제목과 내용이 필요합니다", titleLong:"제목이 너무 깁니다", msgLong:"내용이 너무 깁니다",
+  profileNF:"프로필을 찾을 수 없습니다.", setNick:"닉네임 설정", setBio:"소개 설정", nickPrompt:"닉네임 (A-Za-z0-9_-, 최대 24자, 비우면 삭제):",
+  bioPrompt:"소개 (최대 512바이트):", threadsH:"글", noThreads:"글이 없습니다.", allThreads:"모든 글", pageNF:"페이지를 찾을 수 없습니다.",
+  errTaken:"이미 사용 중인 닉네임입니다.",
+  errOwnVote:"자신의 글에는 투표할 수 없습니다.",
+  errOwnTip:"자기 자신에게 팁을 보낼 수 없습니다.",
+  errMinTip:"최소 팁은 0.0001 GNOT입니다.",
+  errNoThread:"존재하지 않는 글입니다.",
+  errNoReply:"존재하지 않는 답글입니다.",
+  errNick:"잘못된 닉네임입니다 (영문, 숫자, _ 와 -, 최대 24자).",
+  errBio:"소개가 너무 깁니다 (최대 512바이트).",
+  errBody:"내용이 비어 있거나 너무 깁니다 (최대 4096바이트).",
+  errTitle:"잘못된 제목입니다 (1–120바이트, 한 줄).",
+  errTags:"잘못된 태그입니다 (최대 5개, a-z 0-9 _ -).",
+  errFee:"트랜잭션에 첨부된 금액이 잘못되었습니다.",
+  errFunds:"수수료와 가스를 낼 GNOT이 지갑에 부족합니다.",
+  errRejected:"지갑에서 요청이 거부되었습니다.",
+  newReplies:"새 답글 {n}개 — 클릭하여 새로고침",
+  copyLink:"링크 복사",
+  linkCopied:"링크를 복사했습니다",
+  ok:"확인",
+  mediaFrom:"{host}의 {kind}",
+  mediaSub:"불러오면 해당 호스트에 내 IP 주소가 노출됩니다.",
+  always:"{host} 항상 허용",
+  autoload:"외부 미디어 자동으로 불러오기",
+  skip:"본문으로 건너뛰기",
+  kImage:"이미지",
+  kVideo:"동영상",
+  kAudio:"오디오",
+  realmLabel:"렐름 (고급)",
+  realmApply:"적용",
+  realmReset:"기본값으로 복원",
+  realmCustom:"사용자 지정 렐름 사용 중: {r}",
+  realmBad:"잘못된 렐름 경로입니다 (gno.land/r/<네임스페이스>/<이름>).",
+},
+de: {
+  searchPh:"Suchen…", newThread:"+ Neuer Thread", connect:"Verbinden", wallet:"Wallet", theme:"Design", language:"Sprache",
+  footStatic:"Statisches Frontend · Daten und Logik liegen on-chain unter", footGnoweb:"In GnoWeb öffnen", footPrivacy:"Keine Cookies, kein Tracking, kein Server.",
+  heroA:"Dezentrale Diskussion ", heroB:"jenseits zentraler Kontrolle.",
+  heroP:"Jeder Beitrag liegt auf der gno.land-Blockchain. Keine Admins, keine Server, keine Löschungen. Bilder, Videos, Audio und PDFs werden direkt hier eingebettet.",
+  metaDesc:"Dezentrale Diskussion jenseits zentraler Kontrolle. Forum, das vollständig on-chain auf gno.land läuft.",
+  playerVideo:"Videoplayer", playerAudio:"Audioplayer", play:"Wiedergabe / Pause (Leertaste)", back10:"10 s zurück (J)", fwd10:"10 s vor (L)",
+  mute:"Stumm (M)", volume:"Lautstärke", seek:"Spulen", speed:"Wiedergabegeschwindigkeit", fullscreen:"Vollbild (F)",
+  cantPlay:"Dieses Medium kann im Browser nicht abgespielt werden.", openFile:"Datei direkt öffnen",
+  ytTitle:"YouTube-Video", vimeoTitle:"Vimeo-Video", clickLoad:"Zum Laden klicken — stellt eine Verbindung zu {host} her", load:"Laden", open:"Öffnen ↗",
+  pdfDoc:"PDF-Dokument", preview:"Vorschau", openTab:"In neuem Tab öffnen ↗", fileCard:"Datei — wird von einem externen Host geöffnet/heruntergeladen", download:"Herunterladen ↗",
+  noAdena:"Adena-Wallet nicht gefunden. Du kannst weiterhin mit gnokey signieren (bei jeder Aktion angezeigt).", walletErr:"Wallet: {m}",
+  cost:"Kosten: {n} GNOT + Gas", free:"Kostenlos (nur Gas)", signAdena:"Mit Adena signieren", adenaMissing:"Adena nicht erkannt", waiting:"Warte auf Wallet…",
+  notConnected:"Wallet nicht verbunden", txSent:"Transaktion gesendet ✓", failed:"Fehlgeschlagen: {m}", copyCmd:"gnokey-Befehl kopieren", copied:"Kopiert", copyFailed:"Kopieren fehlgeschlagen",
+  cancel:"Abbrechen", gnokeyLabel:"gnokey (beliebiger Schlüssel, z. B. nach der CLI-Einrichtung aus der README)",
+  tipLabel:"Trinkgeld (GNOT, min. 0,0001; 1 % gehen an das Protokoll)", tipTitle:"Trinkgeld senden", upvote:"Positiv bewerten", downvote:"Negativ bewerten",
+  loadErr:"Daten konnten nicht geladen werden: {m}. Der Chain-RPC ist möglicherweise nicht erreichbar.", prev:"← Zurück", next:"Weiter →", score:"Punkte",
+  noThreadsHome:"Noch keine Threads. Starte den ersten.", nothingHere:"Hier ist noch nichts.", searchH:"Suche: {q}", noResults:"Keine Ergebnisse.",
+  tip:"💸 Trinkgeld", reply:"↩ Antworten", threadNF:"Thread nicht gefunden.", backAll:"← Alle Threads", oldest:"Älteste zuerst", top:"Top", newest:"Neueste",
+  repliesH:"Antworten ({n})", replyH:"Antwort", replyingTo:"Antwort an", theThread:"den Thread", postReply:"Antwort senden",
+  writeFirst:"Schreibe zuerst etwas", tooLong:"Zu lang",
+  msgLabel:"Nachricht (Markdown) — füge Links zu Bildern, Video, Audio, PDF, YouTube/Vimeo ein oder nutze „Medien einfügen“", sayPh:"Schreibe etwas…",
+  bytes:"{n} / {max} Bytes", insertMedia:"🖼 Medien einfügen", mediaPrompt:"Medien-URL — Bild, Video, Audio, PDF, YouTube/Vimeo (https://… oder ipfs://CID/Datei):",
+  unsupportedUrl:"Nicht unterstützte URL (nutze https:// oder ipfs:// und eine bekannte Dateiendung)",
+  newThreadH:"Neuer Thread", titleLabel:"Titel (eine Zeile, max. 120 Bytes)", tagsLabel:"Tags (optional, kommagetrennt, bis zu 5, a-z 0-9 _ -)",
+  createThread:"Thread erstellen", titleMsgReq:"Titel und Nachricht sind erforderlich", titleLong:"Titel zu lang", msgLong:"Nachricht zu lang",
+  profileNF:"Profil nicht gefunden.", setNick:"Nickname setzen", setBio:"Bio setzen", nickPrompt:"Nickname (A-Za-z0-9_-, max. 24; leer = entfernen):",
+  bioPrompt:"Bio (max. 512 Bytes):", threadsH:"Threads", noThreads:"Keine Threads.", allThreads:"Alle Threads", pageNF:"Seite nicht gefunden.",
+  errTaken:"Dieser Nickname ist bereits vergeben.",
+  errOwnVote:"Du kannst nicht für deinen eigenen Beitrag stimmen.",
+  errOwnTip:"Du kannst dir selbst kein Trinkgeld senden.",
+  errMinTip:"Das minimale Trinkgeld beträgt 0,0001 GNOT.",
+  errNoThread:"Dieser Thread existiert nicht.",
+  errNoReply:"Diese Antwort existiert nicht.",
+  errNick:"Ungültiger Nickname (Buchstaben, Ziffern, _ und -, max. 24).",
+  errBio:"Die Bio ist zu lang (max. 512 Bytes).",
+  errBody:"Die Nachricht ist leer oder zu lang (max. 4096 Bytes).",
+  errTitle:"Ungültiger Titel (1–120 Bytes, eine Zeile).",
+  errTags:"Ungültige Tags (bis zu 5, a-z 0-9 _ -).",
+  errFee:"Der Transaktion wurde ein falscher Betrag beigefügt.",
+  errFunds:"Nicht genug GNOT in der Wallet für Gebühr und Gas.",
+  errRejected:"Die Anfrage wurde in der Wallet abgelehnt.",
+  newReplies:"{n} neue Antworten — zum Aktualisieren klicken",
+  copyLink:"Link kopieren",
+  linkCopied:"Link kopiert",
+  ok:"OK",
+  mediaFrom:"{kind} von {host}",
+  mediaSub:"Beim Laden sieht dieser Host deine IP-Adresse.",
+  always:"{host} immer erlauben",
+  autoload:"Externe Medien automatisch laden",
+  skip:"Zum Inhalt springen",
+  kImage:"Bild",
+  kVideo:"Video",
+  kAudio:"Audio",
+  realmLabel:"Realm (erweitert)",
+  realmApply:"Anwenden",
+  realmReset:"Standard wiederherstellen",
+  realmCustom:"Eigener Realm in Verwendung: {r}",
+  realmBad:"Ungültiger Realm-Pfad (gno.land/r/<Namespace>/<Name>).",
+},
+fr: {
+  searchPh:"Rechercher…", newThread:"+ Nouveau fil", connect:"Connecter", wallet:"Portefeuille", theme:"Thème", language:"Langue",
+  footStatic:"Frontend statique · données et logique hébergées on-chain à", footGnoweb:"Ouvrir dans GnoWeb", footPrivacy:"Pas de cookies, pas de suivi, pas de serveur.",
+  heroA:"Discussion décentralisée ", heroB:"au-delà du contrôle centralisé.",
+  heroP:"Chaque message vit sur la blockchain gno.land. Pas d'admins, pas de serveurs, pas de suppressions. Images, vidéos, audio et PDF s'intègrent ici même.",
+  metaDesc:"Discussion décentralisée au-delà du contrôle centralisé. Forum fonctionnant entièrement on-chain sur gno.land.",
+  playerVideo:"Lecteur vidéo", playerAudio:"Lecteur audio", play:"Lecture / pause (Espace)", back10:"Reculer de 10 s (J)", fwd10:"Avancer de 10 s (L)",
+  mute:"Couper le son (M)", volume:"Volume", seek:"Position", speed:"Vitesse de lecture", fullscreen:"Plein écran (F)",
+  cantPlay:"Ce média ne peut pas être lu dans le navigateur.", openFile:"Ouvrir le fichier directement",
+  ytTitle:"Vidéo YouTube", vimeoTitle:"Vidéo Vimeo", clickLoad:"Cliquez pour charger — cela se connecte à {host}", load:"Charger", open:"Ouvrir ↗",
+  pdfDoc:"Document PDF", preview:"Aperçu", openTab:"Ouvrir dans un nouvel onglet ↗", fileCard:"Fichier — ouvert/téléchargé depuis un hôte externe", download:"Télécharger ↗",
+  noAdena:"Portefeuille Adena introuvable. Vous pouvez toujours signer avec gnokey (indiqué pour chaque action).", walletErr:"Portefeuille : {m}",
+  cost:"Coût : {n} GNOT + gaz", free:"Gratuit (gaz uniquement)", signAdena:"Signer avec Adena", adenaMissing:"Adena non détecté", waiting:"En attente du portefeuille…",
+  notConnected:"portefeuille non connecté", txSent:"Transaction envoyée ✓", failed:"Échec : {m}", copyCmd:"Copier la commande gnokey", copied:"Copié", copyFailed:"Échec de la copie",
+  cancel:"Annuler", gnokeyLabel:"gnokey (n'importe quelle clé, p. ex. après la configuration CLI du README)",
+  tipLabel:"Montant du pourboire (GNOT, min. 0,0001 ; 1 % va au protocole)", tipTitle:"Envoyer un pourboire", upvote:"Voter pour", downvote:"Voter contre",
+  loadErr:"Impossible de charger les données : {m}. Le RPC de la chaîne est peut-être inaccessible.", prev:"← Préc.", next:"Suiv. →", score:"score",
+  noThreadsHome:"Aucun fil pour l'instant. Lancez le premier.", nothingHere:"Rien ici pour l'instant.", searchH:"Recherche : {q}", noResults:"Aucun résultat.",
+  tip:"💸 Pourboire", reply:"↩ Répondre", threadNF:"Fil introuvable.", backAll:"← Tous les fils", oldest:"Plus anciens", top:"Meilleurs", newest:"Plus récents",
+  repliesH:"Réponses ({n})", replyH:"Répondre", replyingTo:"En réponse à", theThread:"le fil", postReply:"Publier la réponse",
+  writeFirst:"Écrivez d'abord quelque chose", tooLong:"Trop long",
+  msgLabel:"Message (Markdown) — collez des liens vers images, vidéo, audio, PDF, YouTube/Vimeo ou utilisez « Insérer un média »", sayPh:"Écrivez quelque chose…",
+  bytes:"{n} / {max} octets", insertMedia:"🖼 Insérer un média", mediaPrompt:"URL du média — image, vidéo, audio, PDF, YouTube/Vimeo (https://… ou ipfs://CID/fichier) :",
+  unsupportedUrl:"URL non prise en charge (utilisez https:// ou ipfs:// et une extension de fichier connue)",
+  newThreadH:"Nouveau fil", titleLabel:"Titre (une ligne, 120 octets max.)", tagsLabel:"Tags (facultatif, séparés par des virgules, jusqu'à 5, a-z 0-9 _ -)",
+  createThread:"Créer le fil", titleMsgReq:"Le titre et le message sont obligatoires", titleLong:"Titre trop long", msgLong:"Message trop long",
+  profileNF:"Profil introuvable.", setNick:"Définir le pseudo", setBio:"Définir la bio", nickPrompt:"Pseudo (A-Za-z0-9_-, 24 max. ; vide = supprimer) :",
+  bioPrompt:"Bio (512 octets max.) :", threadsH:"Fils", noThreads:"Aucun fil.", allThreads:"Tous les fils", pageNF:"Page introuvable.",
+  errTaken:"Ce pseudo est déjà pris.",
+  errOwnVote:"Vous ne pouvez pas voter pour votre propre message.",
+  errOwnTip:"Vous ne pouvez pas vous envoyer un pourboire.",
+  errMinTip:"Le pourboire minimal est de 0,0001 GNOT.",
+  errNoThread:"Ce fil n'existe pas.",
+  errNoReply:"Cette réponse n'existe pas.",
+  errNick:"Pseudo invalide (lettres, chiffres, _ et -, 24 max.).",
+  errBio:"La bio est trop longue (512 octets max.).",
+  errBody:"Le message est vide ou trop long (4096 octets max.).",
+  errTitle:"Titre invalide (1–120 octets, une ligne).",
+  errTags:"Tags invalides (jusqu'à 5, a-z 0-9 _ -).",
+  errFee:"Montant incorrect joint à la transaction.",
+  errFunds:"Pas assez de GNOT dans le portefeuille pour payer les frais et le gaz.",
+  errRejected:"La demande a été rejetée dans le portefeuille.",
+  newReplies:"{n} nouvelles réponses — cliquez pour actualiser",
+  copyLink:"Copier le lien",
+  linkCopied:"Lien copié",
+  ok:"OK",
+  mediaFrom:"{kind} depuis {host}",
+  mediaSub:"Le charger révèle votre adresse IP à cet hôte.",
+  always:"Toujours autoriser {host}",
+  autoload:"Charger automatiquement les médias externes",
+  skip:"Aller au contenu",
+  kImage:"Image",
+  kVideo:"Vidéo",
+  kAudio:"Audio",
+  realmLabel:"Realm (avancé)",
+  realmApply:"Appliquer",
+  realmReset:"Rétablir par défaut",
+  realmCustom:"Realm personnalisé utilisé : {r}",
+  realmBad:"Chemin de realm invalide (gno.land/r/<espace>/<nom>).",
+},
+ja: {
+  searchPh:"検索…", newThread:"+ 新規スレッド", connect:"接続", wallet:"ウォレット", theme:"テーマ", language:"言語",
+  footStatic:"静的フロントエンド · データとロジックはオンチェーンにあります:", footGnoweb:"GnoWebで開く", footPrivacy:"Cookieなし、トラッキングなし、サーバーなし。",
+  heroA:"分散型の議論、", heroB:"中央集権的な管理を超えて。",
+  heroP:"すべての投稿は gno.land ブロックチェーン上にあります。管理者もサーバーも削除もありません。画像・動画・音声・PDFはここに埋め込まれます。",
+  metaDesc:"中央集権的な管理を超えた分散型の議論。gno.land上で完全にオンチェーンで動作するフォーラム。",
+  playerVideo:"動画プレーヤー", playerAudio:"音声プレーヤー", play:"再生 / 一時停止 (スペース)", back10:"10秒戻る (J)", fwd10:"10秒進む (L)",
+  mute:"ミュート (M)", volume:"音量", seek:"シーク", speed:"再生速度", fullscreen:"全画面 (F)",
+  cantPlay:"このメディアはブラウザで再生できません。", openFile:"ファイルを直接開く",
+  ytTitle:"YouTube動画", vimeoTitle:"Vimeo動画", clickLoad:"クリックして読み込み — {host} に接続します", load:"読み込む", open:"開く ↗",
+  pdfDoc:"PDFドキュメント", preview:"プレビュー", openTab:"新しいタブで開く ↗", fileCard:"ファイル — 外部ホストから開く/ダウンロード", download:"ダウンロード ↗",
+  noAdena:"Adenaウォレットが見つかりません。各操作に表示されるgnokeyで署名できます。", walletErr:"ウォレット: {m}",
+  cost:"費用: {n} GNOT + ガス", free:"無料 (ガスのみ)", signAdena:"Adenaで署名", adenaMissing:"Adenaが検出されません", waiting:"ウォレットを待っています…",
+  notConnected:"ウォレットが接続されていません", txSent:"トランザクションを送信しました ✓", failed:"失敗: {m}", copyCmd:"gnokeyコマンドをコピー", copied:"コピーしました", copyFailed:"コピーに失敗しました",
+  cancel:"キャンセル", gnokeyLabel:"gnokey (任意のキー。例: READMEのCLI設定後)",
+  tipLabel:"チップ額 (GNOT、最小0.0001、1%はプロトコルへ)", tipTitle:"チップを送る", upvote:"高評価", downvote:"低評価",
+  loadErr:"データを読み込めませんでした: {m}。チェーンのRPCに接続できない可能性があります。", prev:"← 前へ", next:"次へ →", score:"スコア",
+  noThreadsHome:"まだスレッドがありません。最初のスレッドを立てましょう。", nothingHere:"まだ何もありません。", searchH:"検索: {q}", noResults:"結果がありません。",
+  tip:"💸 チップ", reply:"↩ 返信", threadNF:"スレッドが見つかりません。", backAll:"← すべてのスレッド", oldest:"古い順", top:"人気", newest:"新着順",
+  repliesH:"返信 ({n})", replyH:"返信", replyingTo:"返信先", theThread:"スレッド", postReply:"返信を投稿",
+  writeFirst:"先に内容を入力してください", tooLong:"長すぎます",
+  msgLabel:"メッセージ (Markdown) — 画像・動画・音声・PDF・YouTube/Vimeoのリンクを貼るか「メディアを挿入」を使います", sayPh:"何か書いてください…",
+  bytes:"{n} / {max} バイト", insertMedia:"🖼 メディアを挿入", mediaPrompt:"メディアURL — 画像・動画・音声・PDF・YouTube/Vimeo (https://… または ipfs://CID/ファイル):",
+  unsupportedUrl:"未対応のURLです (https:// または ipfs:// と既知のファイル拡張子を使用してください)",
+  newThreadH:"新規スレッド", titleLabel:"タイトル (1行、最大120バイト)", tagsLabel:"タグ (任意、カンマ区切り、最大5個、a-z 0-9 _ -)",
+  createThread:"スレッドを作成", titleMsgReq:"タイトルとメッセージは必須です", titleLong:"タイトルが長すぎます", msgLong:"メッセージが長すぎます",
+  profileNF:"プロフィールが見つかりません。", setNick:"ニックネームを設定", setBio:"自己紹介を設定", nickPrompt:"ニックネーム (A-Za-z0-9_-、最大24文字、空欄で削除):",
+  bioPrompt:"自己紹介 (最大512バイト):", threadsH:"スレッド", noThreads:"スレッドがありません。", allThreads:"すべてのスレッド", pageNF:"ページが見つかりません。",
+  errTaken:"そのニックネームは既に使われています。",
+  errOwnVote:"自分の投稿には投票できません。",
+  errOwnTip:"自分にチップは送れません。",
+  errMinTip:"チップは最小 0.0001 GNOT です。",
+  errNoThread:"このスレッドは存在しません。",
+  errNoReply:"この返信は存在しません。",
+  errNick:"ニックネームが無効です (英数字、_ と -、最大24文字)。",
+  errBio:"自己紹介が長すぎます (最大512バイト)。",
+  errBody:"メッセージが空か長すぎます (最大4096バイト)。",
+  errTitle:"タイトルが無効です (1〜120バイト、1行)。",
+  errTags:"タグが無効です (最大5個、a-z 0-9 _ -)。",
+  errFee:"トランザクションに添付された金額が正しくありません。",
+  errFunds:"手数料とガスを支払うためのGNOTがウォレットに足りません。",
+  errRejected:"ウォレットでリクエストが拒否されました。",
+  newReplies:"新しい返信 {n} 件 — クリックして更新",
+  copyLink:"リンクをコピー",
+  linkCopied:"リンクをコピーしました",
+  ok:"OK",
+  mediaFrom:"{host} の{kind}",
+  mediaSub:"読み込むとそのホストにIPアドレスが知られます。",
+  always:"{host} を常に許可",
+  autoload:"外部メディアを自動で読み込む",
+  skip:"本文へスキップ",
+  kImage:"画像",
+  kVideo:"動画",
+  kAudio:"音声",
+  realmLabel:"レルム (詳細設定)",
+  realmApply:"適用",
+  realmReset:"既定に戻す",
+  realmCustom:"カスタムレルムを使用中: {r}",
+  realmBad:"レルムのパスが無効です (gno.land/r/<名前空間>/<名前>)。",
+},
+zh: {
+  searchPh:"搜索…", newThread:"+ 发新帖", connect:"连接", wallet:"钱包", theme:"主题", language:"语言",
+  footStatic:"静态前端 · 数据与逻辑位于链上：", footGnoweb:"在 GnoWeb 中打开", footPrivacy:"无 Cookie、无追踪、无服务器。",
+  heroA:"去中心化讨论，", heroB:"超越中心化控制。",
+  heroP:"每一篇帖子都存储在 gno.land 区块链上。没有管理员，没有服务器，无法删除。图片、视频、音频和 PDF 可直接嵌入显示。",
+  metaDesc:"超越中心化控制的去中心化讨论。完全运行在 gno.land 链上的论坛。",
+  playerVideo:"视频播放器", playerAudio:"音频播放器", play:"播放 / 暂停（空格）", back10:"后退 10 秒（J）", fwd10:"快进 10 秒（L）",
+  mute:"静音（M）", volume:"音量", seek:"进度", speed:"播放速度", fullscreen:"全屏（F）",
+  cantPlay:"浏览器无法播放此媒体。", openFile:"直接打开文件",
+  ytTitle:"YouTube 视频", vimeoTitle:"Vimeo 视频", clickLoad:"点击加载 — 将连接到 {host}", load:"加载", open:"打开 ↗",
+  pdfDoc:"PDF 文档", preview:"预览", openTab:"在新标签页中打开 ↗", fileCard:"文件 — 从外部主机打开/下载", download:"下载 ↗",
+  noAdena:"未找到 Adena 钱包。你仍可使用 gnokey 签名（每个操作都会显示命令）。", walletErr:"钱包：{m}",
+  cost:"费用：{n} GNOT + Gas", free:"免费（仅 Gas）", signAdena:"使用 Adena 签名", adenaMissing:"未检测到 Adena", waiting:"等待钱包响应…",
+  notConnected:"钱包未连接", txSent:"交易已发送 ✓", failed:"失败：{m}", copyCmd:"复制 gnokey 命令", copied:"已复制", copyFailed:"复制失败",
+  cancel:"取消", gnokeyLabel:"gnokey（任意密钥，例如按 README 配置 CLI 之后）",
+  tipLabel:"打赏金额（GNOT，最少 0.0001；1% 归协议）", tipTitle:"打赏", upvote:"赞", downvote:"踩",
+  loadErr:"无法加载数据：{m}。链的 RPC 可能无法访问。", prev:"← 上一页", next:"下一页 →", score:"得分",
+  noThreadsHome:"还没有帖子，来发第一篇吧。", nothingHere:"这里还没有内容。", searchH:"搜索：{q}", noResults:"没有结果。",
+  tip:"💸 打赏", reply:"↩ 回复", threadNF:"未找到帖子。", backAll:"← 所有帖子", oldest:"最早优先", top:"最热", newest:"最新",
+  repliesH:"回复（{n}）", replyH:"回复", replyingTo:"回复对象", theThread:"主帖", postReply:"发表回复",
+  writeFirst:"请先输入内容", tooLong:"太长了",
+  msgLabel:"内容（Markdown）— 粘贴图片、视频、音频、PDF、YouTube/Vimeo 链接，或使用“插入媒体”", sayPh:"说点什么…",
+  bytes:"{n} / {max} 字节", insertMedia:"🖼 插入媒体", mediaPrompt:"媒体 URL — 图片、视频、音频、PDF、YouTube/Vimeo（https://… 或 ipfs://CID/文件）：",
+  unsupportedUrl:"不支持的 URL（请使用 https:// 或 ipfs:// 以及已知的文件扩展名）",
+  newThreadH:"发新帖", titleLabel:"标题（单行，最多 120 字节）", tagsLabel:"标签（可选，逗号分隔，最多 5 个，a-z 0-9 _ -）",
+  createThread:"创建帖子", titleMsgReq:"标题和内容为必填", titleLong:"标题太长", msgLong:"内容太长",
+  profileNF:"未找到用户资料。", setNick:"设置昵称", setBio:"设置简介", nickPrompt:"昵称（A-Za-z0-9_-，最多 24 个字符；留空 = 删除）：",
+  bioPrompt:"简介（最多 512 字节）：", threadsH:"帖子", noThreads:"暂无帖子。", allThreads:"所有帖子", pageNF:"未找到页面。",
+  errTaken:"该昵称已被使用。",
+  errOwnVote:"不能给自己的帖子投票。",
+  errOwnTip:"不能给自己打赏。",
+  errMinTip:"最低打赏为 0.0001 GNOT。",
+  errNoThread:"该帖子不存在。",
+  errNoReply:"该回复不存在。",
+  errNick:"昵称无效（字母、数字、_ 和 -，最多 24 个字符）。",
+  errBio:"简介太长（最多 512 字节）。",
+  errBody:"内容为空或太长（最多 4096 字节）。",
+  errTitle:"标题无效（1–120 字节，单行）。",
+  errTags:"标签无效（最多 5 个，a-z 0-9 _ -）。",
+  errFee:"交易附带的金额不正确。",
+  errFunds:"钱包中的 GNOT 不足以支付费用和 Gas。",
+  errRejected:"请求已在钱包中被拒绝。",
+  newReplies:"{n} 条新回复 — 点击刷新",
+  copyLink:"复制链接",
+  linkCopied:"链接已复制",
+  ok:"确定",
+  mediaFrom:"来自 {host} 的{kind}",
+  mediaSub:"加载后该主机将看到你的 IP 地址。",
+  always:"始终允许 {host}",
+  autoload:"自动加载外部媒体",
+  skip:"跳到正文",
+  kImage:"图片",
+  kVideo:"视频",
+  kAudio:"音频",
+  realmLabel:"Realm（高级）",
+  realmApply:"应用",
+  realmReset:"恢复默认",
+  realmCustom:"正在使用自定义 realm：{r}",
+  realmBad:"realm 路径无效（gno.land/r/<命名空间>/<名称>）。",
+},
+es: {
+  searchPh:"Buscar…", newThread:"+ Nuevo hilo", connect:"Conectar", wallet:"Cartera", theme:"Tema", language:"Idioma",
+  footStatic:"Frontend estático · los datos y la lógica viven on-chain en", footGnoweb:"Abrir en GnoWeb", footPrivacy:"Sin cookies, sin rastreo, sin servidor.",
+  heroA:"Discusión descentralizada ", heroB:"más allá del control centralizado.",
+  heroP:"Cada publicación vive en la blockchain de gno.land. Sin administradores, sin servidores, sin censura. Imágenes, vídeo, audio y PDF se incrustan aquí mismo.",
+  metaDesc:"Discusión descentralizada más allá del control centralizado. Foro que funciona totalmente on-chain en gno.land.",
+  playerVideo:"Reproductor de vídeo", playerAudio:"Reproductor de audio", play:"Reproducir / pausa (Espacio)", back10:"Retroceder 10 s (J)", fwd10:"Avanzar 10 s (L)",
+  mute:"Silenciar (M)", volume:"Volumen", seek:"Posición", speed:"Velocidad de reproducción", fullscreen:"Pantalla completa (F)",
+  cantPlay:"Este contenido no se puede reproducir en el navegador.", openFile:"Abrir el archivo directamente",
+  ytTitle:"Vídeo de YouTube", vimeoTitle:"Vídeo de Vimeo", clickLoad:"Haz clic para cargar — se conectará a {host}", load:"Cargar", open:"Abrir ↗",
+  pdfDoc:"Documento PDF", preview:"Vista previa", openTab:"Abrir en pestaña nueva ↗", fileCard:"Archivo — se abre/descarga desde un host externo", download:"Descargar ↗",
+  noAdena:"No se encontró la cartera Adena. Aún puedes firmar con gnokey (se muestra en cada acción).", walletErr:"Cartera: {m}",
+  cost:"Coste: {n} GNOT + gas", free:"Gratis (solo gas)", signAdena:"Firmar con Adena", adenaMissing:"Adena no detectada", waiting:"Esperando a la cartera…",
+  notConnected:"cartera no conectada", txSent:"Transacción enviada ✓", failed:"Error: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"No se pudo copiar",
+  cancel:"Cancelar", gnokeyLabel:"gnokey (cualquier clave, p. ej. tras configurar la CLI del README)",
+  tipLabel:"Importe de la propina (GNOT, mín. 0,0001; el 1 % va al protocolo)", tipTitle:"Enviar propina", upvote:"Voto positivo", downvote:"Voto negativo",
+  loadErr:"No se pudieron cargar los datos: {m}. Puede que el RPC de la cadena no esté disponible.", prev:"← Anterior", next:"Siguiente →", score:"puntos",
+  noThreadsHome:"Aún no hay hilos. Empieza el primero.", nothingHere:"Aquí aún no hay nada.", searchH:"Búsqueda: {q}", noResults:"Sin resultados.",
+  tip:"💸 Propina", reply:"↩ Responder", threadNF:"Hilo no encontrado.", backAll:"← Todos los hilos", oldest:"Más antiguos", top:"Mejores", newest:"Más recientes",
+  repliesH:"Respuestas ({n})", replyH:"Respuesta", replyingTo:"Respondiendo a", theThread:"el hilo", postReply:"Publicar respuesta",
+  writeFirst:"Escribe algo primero", tooLong:"Demasiado largo",
+  msgLabel:"Mensaje (Markdown) — pega enlaces a imágenes, vídeo, audio, PDF, YouTube/Vimeo o usa «Insertar medio»", sayPh:"Escribe algo…",
+  bytes:"{n} / {max} bytes", insertMedia:"🖼 Insertar medio", mediaPrompt:"URL del medio — imagen, vídeo, audio, PDF, YouTube/Vimeo (https://… o ipfs://CID/archivo):",
+  unsupportedUrl:"URL no admitida (usa https:// o ipfs:// y una extensión de archivo conocida)",
+  newThreadH:"Nuevo hilo", titleLabel:"Título (una línea, máx. 120 bytes)", tagsLabel:"Etiquetas (opcional, separadas por comas, hasta 5, a-z 0-9 _ -)",
+  createThread:"Crear hilo", titleMsgReq:"El título y el mensaje son obligatorios", titleLong:"Título demasiado largo", msgLong:"Mensaje demasiado largo",
+  profileNF:"Perfil no encontrado.", setNick:"Establecer apodo", setBio:"Establecer bio", nickPrompt:"Apodo (A-Za-z0-9_-, máx. 24; vacío = eliminar):",
+  bioPrompt:"Bio (máx. 512 bytes):", threadsH:"Hilos", noThreads:"Sin hilos.", allThreads:"Todos los hilos", pageNF:"Página no encontrada.",
+  errTaken:"Ese apodo ya está en uso.",
+  errOwnVote:"No puedes votar tu propia publicación.",
+  errOwnTip:"No puedes enviarte una propina a ti mismo.",
+  errMinTip:"La propina mínima es 0,0001 GNOT.",
+  errNoThread:"Este hilo no existe.",
+  errNoReply:"Esta respuesta no existe.",
+  errNick:"Apodo no válido (letras, dígitos, _ y -, máx. 24).",
+  errBio:"La bio es demasiado larga (máx. 512 bytes).",
+  errBody:"El mensaje está vacío o es demasiado largo (máx. 4096 bytes).",
+  errTitle:"Título no válido (1–120 bytes, una línea).",
+  errTags:"Etiquetas no válidas (hasta 5, a-z 0-9 _ -).",
+  errFee:"Se adjuntó un importe incorrecto a la transacción.",
+  errFunds:"No hay suficiente GNOT en la cartera para la comisión y el gas.",
+  errRejected:"La solicitud fue rechazada en la cartera.",
+  newReplies:"{n} respuestas nuevas — haz clic para actualizar",
+  copyLink:"Copiar enlace",
+  linkCopied:"Enlace copiado",
+  ok:"Aceptar",
+  mediaFrom:"{kind} de {host}",
+  mediaSub:"Cargarlo revela tu dirección IP a ese host.",
+  always:"Permitir siempre {host}",
+  autoload:"Cargar medios externos automáticamente",
+  skip:"Saltar al contenido",
+  kImage:"Imagen",
+  kVideo:"Vídeo",
+  kAudio:"Audio",
+  realmLabel:"Realm (avanzado)",
+  realmApply:"Aplicar",
+  realmReset:"Restablecer valor por defecto",
+  realmCustom:"Usando un realm personalizado: {r}",
+  realmBad:"Ruta de realm no válida (gno.land/r/<espacio>/<nombre>).",
+},
+pt: {
+  searchPh:"Pesquisar…", newThread:"+ Novo tópico", connect:"Conectar", wallet:"Carteira", theme:"Tema", language:"Idioma",
+  footStatic:"Frontend estático · dados e lógica vivem on-chain em", footGnoweb:"Abrir no GnoWeb", footPrivacy:"Sem cookies, sem rastreamento, sem servidor.",
+  heroA:"Discussão descentralizada ", heroB:"além do controle centralizado.",
+  heroP:"Cada publicação vive na blockchain gno.land. Sem administradores, sem servidores, sem remoções. Imagens, vídeo, áudio e PDF são incorporados aqui mesmo.",
+  metaDesc:"Discussão descentralizada além do controle centralizado. Fórum que roda totalmente on-chain no gno.land.",
+  playerVideo:"Player de vídeo", playerAudio:"Player de áudio", play:"Reproduzir / pausar (Espaço)", back10:"Voltar 10 s (J)", fwd10:"Avançar 10 s (L)",
+  mute:"Silenciar (M)", volume:"Volume", seek:"Posição", speed:"Velocidade de reprodução", fullscreen:"Tela cheia (F)",
+  cantPlay:"Este conteúdo não pode ser reproduzido no navegador.", openFile:"Abrir o arquivo diretamente",
+  ytTitle:"Vídeo do YouTube", vimeoTitle:"Vídeo do Vimeo", clickLoad:"Clique para carregar — isso conecta a {host}", load:"Carregar", open:"Abrir ↗",
+  pdfDoc:"Documento PDF", preview:"Pré-visualizar", openTab:"Abrir em nova aba ↗", fileCard:"Arquivo — abre/baixa de um host externo", download:"Baixar ↗",
+  noAdena:"Carteira Adena não encontrada. Você ainda pode assinar com o gnokey (exibido em cada ação).", walletErr:"Carteira: {m}",
+  cost:"Custo: {n} GNOT + gas", free:"Grátis (somente gas)", signAdena:"Assinar com Adena", adenaMissing:"Adena não detectada", waiting:"Aguardando a carteira…",
+  notConnected:"carteira não conectada", txSent:"Transação enviada ✓", failed:"Falhou: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"Falha ao copiar",
+  cancel:"Cancelar", gnokeyLabel:"gnokey (qualquer chave, p. ex. após configurar a CLI do README)",
+  tipLabel:"Valor da gorjeta (GNOT, mín. 0,0001; 1% vai para o protocolo)", tipTitle:"Enviar gorjeta", upvote:"Voto positivo", downvote:"Voto negativo",
+  loadErr:"Não foi possível carregar os dados: {m}. O RPC da chain pode estar inacessível.", prev:"← Anterior", next:"Próxima →", score:"pontos",
+  noThreadsHome:"Ainda não há tópicos. Comece o primeiro.", nothingHere:"Ainda não há nada aqui.", searchH:"Pesquisa: {q}", noResults:"Nenhum resultado.",
+  tip:"💸 Gorjeta", reply:"↩ Responder", threadNF:"Tópico não encontrado.", backAll:"← Todos os tópicos", oldest:"Mais antigas", top:"Melhores", newest:"Mais recentes",
+  repliesH:"Respostas ({n})", replyH:"Resposta", replyingTo:"Respondendo a", theThread:"o tópico", postReply:"Publicar resposta",
+  writeFirst:"Escreva algo primeiro", tooLong:"Muito longo",
+  msgLabel:"Mensagem (Markdown) — cole links de imagens, vídeo, áudio, PDF, YouTube/Vimeo ou use “Inserir mídia”", sayPh:"Escreva algo…",
+  bytes:"{n} / {max} bytes", insertMedia:"🖼 Inserir mídia", mediaPrompt:"URL da mídia — imagem, vídeo, áudio, PDF, YouTube/Vimeo (https://… ou ipfs://CID/arquivo):",
+  unsupportedUrl:"URL não suportada (use https:// ou ipfs:// e uma extensão de arquivo conhecida)",
+  newThreadH:"Novo tópico", titleLabel:"Título (uma linha, máx. 120 bytes)", tagsLabel:"Tags (opcional, separadas por vírgula, até 5, a-z 0-9 _ -)",
+  createThread:"Criar tópico", titleMsgReq:"Título e mensagem são obrigatórios", titleLong:"Título muito longo", msgLong:"Mensagem muito longa",
+  profileNF:"Perfil não encontrado.", setNick:"Definir apelido", setBio:"Definir bio", nickPrompt:"Apelido (A-Za-z0-9_-, máx. 24; vazio = remover):",
+  bioPrompt:"Bio (máx. 512 bytes):", threadsH:"Tópicos", noThreads:"Nenhum tópico.", allThreads:"Todos os tópicos", pageNF:"Página não encontrada.",
+  errTaken:"Esse apelido já está em uso.",
+  errOwnVote:"Você não pode votar na sua própria publicação.",
+  errOwnTip:"Você não pode enviar gorjeta para si mesmo.",
+  errMinTip:"A gorjeta mínima é 0,0001 GNOT.",
+  errNoThread:"Este tópico não existe.",
+  errNoReply:"Esta resposta não existe.",
+  errNick:"Apelido inválido (letras, dígitos, _ e -, máx. 24).",
+  errBio:"A bio é muito longa (máx. 512 bytes).",
+  errBody:"A mensagem está vazia ou é muito longa (máx. 4096 bytes).",
+  errTitle:"Título inválido (1–120 bytes, uma linha).",
+  errTags:"Tags inválidas (até 5, a-z 0-9 _ -).",
+  errFee:"Valor incorreto anexado à transação.",
+  errFunds:"Não há GNOT suficiente na carteira para a taxa e o gas.",
+  errRejected:"O pedido foi rejeitado na carteira.",
+  newReplies:"{n} novas respostas — clique para atualizar",
+  copyLink:"Copiar link",
+  linkCopied:"Link copiado",
+  ok:"OK",
+  mediaFrom:"{kind} de {host}",
+  mediaSub:"Carregar revela seu endereço IP a esse host.",
+  always:"Sempre permitir {host}",
+  autoload:"Carregar mídia externa automaticamente",
+  skip:"Ir para o conteúdo",
+  kImage:"Imagem",
+  kVideo:"Vídeo",
+  kAudio:"Áudio",
+  realmLabel:"Realm (avançado)",
+  realmApply:"Aplicar",
+  realmReset:"Restaurar padrão",
+  realmCustom:"Usando um realm personalizado: {r}",
+  realmBad:"Caminho de realm inválido (gno.land/r/<namespace>/<nome>).",
+},
+};
+function detectLang() {
+  const saved = localStorage.getItem("tc.lang"); if (saved && LANGS[saved]) return saved;
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"])) {
+    const p = String(l).toLowerCase().split("-")[0]; if (LANGS[p]) return p;
+  }
+  return "en";
+}
+let LANG = detectLang();
+function tr(k, v) {
+  let s = (I18N[LANG] && I18N[LANG][k]) ?? I18N.en[k] ?? k;
+  if (v) for (const x in v) s = s.split("{" + x + "}").join(v[x]);
+  return s;
+}
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i]").forEach(n => { n.textContent = tr(n.dataset.i); });
+  document.querySelectorAll("[data-ip]").forEach(n => { n.placeholder = tr(n.dataset.ip); n.setAttribute("aria-label", tr(n.dataset.ip)); });
+  document.querySelectorAll("[data-it]").forEach(n => { n.title = tr(n.dataset.it); n.setAttribute("aria-label", tr(n.dataset.it)); });
+  const md = document.querySelector('meta[name=description]'); if (md) md.content = tr("metaDesc");
+  paintWallet(); paintRealm();
+}
+
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const u8len = s => new TextEncoder().encode(s).length;
+const b64 = s => { const b = new TextEncoder().encode(s); let t = ""; b.forEach(c => t += String.fromCharCode(c)); return btoa(t); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+function toast(m, ms = 3500) { const t = el("div","toast",m); t.setAttribute("role","status"); document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+const ERRS = [[/nickname already taken/i,"errTaken"],[/cannot vote on your own/i,"errOwnVote"],[/cannot tip yourself/i,"errOwnTip"],[/send at least 100/i,"errMinTip"],
+  [/no such thread/i,"errNoThread"],[/no such reply/i,"errNoReply"],[/nickname (may contain|too long)/i,"errNick"],[/bio too long/i,"errBio"],[/body exceeds|empty body/i,"errBody"],
+  [/invalid title/i,"errTitle"],[/tags? (may contain|too)|too many tags/i,"errTags"],[/send exactly|this operation is free|paid operations/i,"errFee"],
+  [/insufficient|not enough|InvalidPubKey/i,"errFunds"],[/reject|denied|cancel/i,"errRejected"]];
+function errText(e) { const m = String(e && e.message || e); for (const [re, k] of ERRS) if (re.test(m)) return tr(k); return m; }
+function fmtN(n){ return (n/1e6).toLocaleString(LANG,{maximumFractionDigits:6}); }
+function ago(s) {
+  const d = new Date(s.replace(" UTC","Z").replace(" ","T")); const sec = Math.round((Date.now() - d) / 1000);
+  if (sec >= 2592000) return d.toLocaleDateString(LANG, { year:"numeric", month:"short", day:"numeric" });
+  const rtf = new Intl.RelativeTimeFormat(LANG, { numeric:"auto", style:"short" });
+  if (sec < 45) return rtf.format(0, "second");
+  for (const [lim, div, u] of [[3600,60,"minute"],[86400,3600,"hour"],[2592000,86400,"day"]]) if (sec < lim) return rtf.format(-Math.floor(sec / div), u);
+}
+const hue = a => { let h = 0; for (const c of a) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+function who(name, addr) {
+  const s = el("span"); const av = el("span","av",(name[0]||"?").toUpperCase());
+  { const h = hue(addr); av.style.background = `hsl(${225 + h % 60} 50% ${40 + Math.floor(h / 120) * 6}%)`; }
+  const a = el("a","who",name); a.href = "#/u/" + addr; s.append(av, a); return s;
+}
+
+/* ================= chain access (read) ================= */
+const cache = new Map();
+async function abci(path, data) {
+  const url = `${CFG.rpc}/abci_query?path=${encodeURIComponent('"'+path+'"')}&data=${encodeURIComponent('"'+b64(data)+'"')}`;
+  const r = await fetch(url); if (!r.ok) throw new Error("RPC HTTP " + r.status);
+  const j = await r.json(); const rb = j.result && j.result.response && j.result.response.ResponseBase;
+  if (!rb) throw new Error("Bad RPC response");
+  if (rb.Error) throw new Error("Realm query failed");
+  return rb.Data ? unb64(rb.Data) : "";
+}
+/* ================= data layer =================
+   The logic realm's JSON functions (ThreadsJSON, ThreadJSON, UserJSON, SearchJSON, TagsJSON) via vm/qeval. */
+async function qjson(expr) {
+  const t = await abci("vm/qeval", CFG.realm + "." + expr);
+  const m = /^\(("[\s\S]*") string\)$/.exec(t); if (!m) throw new Error("bad qeval reply");
+  return JSON.parse(JSON.parse(m[1]));
+}
+const gs = x => JSON.stringify(String(x));
+const whenStr = u => new Date(u * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const jrow = t => ({ id:t.id, title:t.title, name:t.name, addr:t.author, when:whenStr(t.created), score:t.score, replies:t.replies, tags:t.tags, tips:t.tips });
+const jpost = r => ({ name:r.name, addr:r.author, when:whenStr(r.created), score:r.score, tips:r.tips, body:r.body });
+async function cached(key, f) {
+  const hit = cache.get(key); if (hit && Date.now() - hit.t < 15000) return hit.v;
+  const v = await f(); cache.set(key, { t: Date.now(), v }); return v;
+}
+const loadList = (path, sort, page) => cached(`l:${path}:${sort}:${page}`, async () => {
+  const m = /^tag\/(.+)$/.exec(path);
+  const j = await qjson(`ThreadsJSON(${gs(m ? m[1] : "")}, ${gs(sort)}, ${page | 0})`);
+  return { rows: j.threads.map(jrow), page: j.page, pages: j.pages };
+});
+const loadTags = () => cached("tags", () => qjson("TagsJSON()"));
+const loadSearch = term => cached("s:" + term, async () => ({ rows: (await qjson(`SearchJSON(${gs(term)})`)).threads.map(jrow) }));
+const loadThread = (id, sort, page) => cached(`t:${id}:${sort}:${page}`, async () => {
+  const j = await qjson(`ThreadJSON(${id | 0}, ${gs(sort)}, ${page | 0})`); if (j.error) return null;
+  return { title:j.title, tags:j.tags, post:jpost(j), total:j.replies, page:j.page, pages:j.pages,
+    replies: j.replyList.map(r => ({ ...jpost(r), id:r.id, quote: r.quote ? { id:r.quote, text:r.quoteText || "" } : null })) };
+});
+const loadUser = (addr, page) => cached(`u:${addr}:${page}`, async () => {
+  const j = await qjson(`UserJSON(${gs(addr)}, ${page | 0})`); if (j.error) return null;
+  return { name:j.name, addr:j.addr, bio:j.bio, rows:j.threads.map(jrow), page:j.page, pages:j.pages };
+});
+
+/* ================= safe markdown (+ video/audio embedding) ================= */
+const EXT = {
+  video: "mp4|m4v|webm|ogv|mov|m3u8", audio: "mp3|ogg|oga|opus|wav|flac|m4a|aac|weba",
+  image: "jpe?g|png|gif|webp|avif|svg|bmp|ico", pdf: "pdf",
+  file: "zip|7z|rar|tar|gz|tgz|epub|txt|csv|json|docx?|xlsx?|pptx?|odt|ods|stl|glb|gltf",
+};
+const EXTRE = Object.fromEntries(Object.entries(EXT).map(([k, v]) => [k, new RegExp("\\.(" + v + ")(\\?[^#]*)?(#.*)?$", "i")]));
+const VIDEO = EXTRE.video;
+/* kind of a (safe) URL: video | audio | image | pdf | file | youtube | vimeo | null */
+function kindOf(url) {
+  let m;
+  if ((m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i.exec(url))) return { kind: "youtube", id: m[1] };
+  if ((m = /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/i.exec(url))) return { kind: "vimeo", id: m[1] };
+  for (const k of ["video","audio","image","pdf","file"]) if (EXTRE[k].test(url)) return { kind: k };
+  return null;
+}
+const EMBED = new Set(["video","audio","pdf","youtube","vimeo"]);
+function safeUrl(u) {
+  u = u.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">");
+  if (/^ipfs:\/\//i.test(u)) return CFG.ipfs + u.slice(7).replace(/^ipfs\//,"");
+  return /^https?:\/\//i.test(u) ? u : null;
+}
+function inline(raw) {
+  const st = []; const put = h => "\u0000" + (st.push(h) - 1) + "\u0000";
+  let s = esc(raw);
+  s = s.replace(/`([^`\n]+)`/g, (_, c) => put("<code>" + c + "</code>"));
+  // embeds: players/cards for playable or previewable media; images only when allowed
+  const media = (u, alt, imgs) => {
+    const url = safeUrl(u); if (!url) return null; const k = kindOf(url); if (!k) return null;
+    if (EMBED.has(k.kind)) return put(`<div class="mx" data-kind="${k.kind}" data-id="${esc(k.id || "")}" data-src="${esc(url)}"></div>`);
+    if (k.kind === "image" && imgs) return put(`<div class="mx" data-kind="image" data-alt="${esc(alt || "")}" data-src="${esc(url)}"></div>`);
+    if (k.kind === "file" && imgs) return put(`<div class="mx" data-kind="file" data-src="${esc(url)}"></div>`);
+    return null;
+  };
+  s = s.replace(/!\[([^\]]*)\]\(([^\s)]+)\)/g, (m, alt, u) => {
+    const v = media(u, alt, true); if (v) return v;
+    const url = safeUrl(u); if (!url) return m;
+    return put(`<div class="mx" data-kind="image" data-alt="${alt}" data-src="${esc(url)}"></div>`);
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^\s)]+)\)/g, (m, t, u) => {
+    const k = kindOf(safeUrl(u) || ""); if (k && ["video","audio","youtube","vimeo"].includes(k.kind)) { const v = media(u); if (v) return v; }
+    const url = safeUrl(u); if (!url) return m;
+    return put(`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${t}</a>`);
+  });
+  s = s.replace(/(?:https?|ipfs):\/\/[^\s<\u0000]+/g, m => {
+    const tail = (/[.,;:!?)]+$/.exec(m) || [""])[0]; const u = tail ? m.slice(0, -tail.length) : m;
+    const v = media(u, "", true); if (v) return v + tail;
+    const url = safeUrl(u); if (!url) return m;
+    return put(`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`) + tail;
+  });
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[\s(])\*([^*\n]+)\*(?=$|[\s).,!?:;])/g, "$1<em>$2</em>")
+       .replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,!?:;])/g, "$1<em>$2</em>").replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => st[+i]);
+}
+function markdown(src) {
+  const L = src.replace(/\r/g,"").split("\n"); let h = "", i = 0;
+  while (i < L.length) {
+    let l = L[i];
+    if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; h += "<pre><code>" + esc(b.join("\n")) + "</code></pre>"; continue; }
+    let m;
+    if ((m = /^(#{1,4}) +(.*)$/.exec(l))) { h += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; continue; }
+    if (/^ {0,3}([-*_])( ?\1){2,}\s*$/.test(l)) { h += "<hr>"; i++; continue; }
+    if (/^>/.test(l)) { const b = []; while (i < L.length && /^>/.test(L[i])) b.push(L[i++].replace(/^> ?/,"")); h += "<blockquote>" + markdown(b.join("\n")) + "</blockquote>"; continue; }
+    if (/^\s*([-*+]|\d+\.) +/.test(l)) {
+      const ord = /^\s*\d+\./.test(l), b = [];
+      while (i < L.length && /^\s*([-*+]|\d+\.) +/.test(L[i])) b.push("<li>" + inline(L[i++].replace(/^\s*([-*+]|\d+\.) +/,"")) + "</li>");
+      h += (ord ? "<ol>" : "<ul>") + b.join("") + (ord ? "</ol>" : "</ul>"); continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const b = [];
+    while (i < L.length && L[i].trim() && !/^(```|#{1,4} |>|\s*([-*+]|\d+\.) +)/.test(L[i])) b.push(L[i++]);
+    h += '<div class="p">' + inline(b.join("\n")) + "</div>";
+  }
+  return h;
+}
+function mdEl(src) { const d = el("div","md"); d.innerHTML = markdown(src); d.querySelectorAll(".mx[data-src]").forEach(n => n.replaceWith(makeMedia(n.dataset.kind, n.dataset.src, n.dataset.id, n.dataset.alt))); return d; }
+
+/* ================= video player ================= */
+// hls.js is loaded only when an .m3u8 stream is played in a browser without native HLS (pinned + SRI)
+let hlsP;
+const loadHls = () => hlsP || (hlsP = new Promise((ok, no) => { const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"; sc.integrity = "sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni";
+  sc.crossOrigin = "anonymous"; sc.onload = () => ok(window.Hls); sc.onerror = no; document.head.append(sc); }));
+const players = new Set();
+function makePlayer(src, audio) {
+  const root = el("div","vp" + (audio ? " aud" : "")); root.tabIndex = 0; root.setAttribute("role","group"); root.setAttribute("aria-label", tr(audio ? "playerAudio" : "playerVideo"));
+  const v = el(audio ? "audio" : "video"); v.preload = "metadata"; v.playsInline = true; v.setAttribute("referrerpolicy","no-referrer");
+  if (/\.m3u8(\?|#|$)/i.test(src) && !v.canPlayType("application/vnd.apple.mpegurl")) {
+    loadHls().then(H => { if (!H || !H.isSupported()) throw 0; const h = new H(); h.loadSource(src); h.attachMedia(v); h.on(H.Events.ERROR, (_, d) => { if (d.fatal) root.classList.add("bad"); }); }).catch(() => root.classList.add("bad"));
+  } else v.src = src;
+  const big = el("div","big"); big.append(el("span","","▶"));
+  const msg = el("div","msg"); const ma = el("a","",tr("openFile")); ma.href = src; ma.target = "_blank"; ma.rel = "noopener noreferrer";
+  msg.append(el("div","","⚠ " + tr("cantPlay")), ma);
+  const ctl = el("div","ctl");
+  const mk = (txt, title, cls) => { const b = el("button", cls||"", txt); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); return b; };
+  const play = mk("▶", tr("play")), back = mk("↺10", tr("back10"),"skip"), fwd = mk("10↻", tr("fwd10"),"skip");
+  const time = el("span","t","0:00 / 0:00");
+  const seek = el("input","seek"); seek.type = "range"; seek.min = 0; seek.max = 1000; seek.value = 0; seek.step = 1; seek.setAttribute("aria-label", tr("seek"));
+  const mute = mk("🔊", tr("mute")), vol = el("input","vol"); vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = 1; vol.setAttribute("aria-label", tr("volume"));
+  const spd = mk("1×", tr("speed")), fs = mk("⛶", tr("fullscreen"));
+  ctl.append(play, back, fwd, time, seek, mute, vol, spd); if (!audio) ctl.append(fs);
+  if (audio) { const nm = el("div","ttl","🎵 " + decodeURIComponent((src.split("?")[0].split("/").pop() || "audio"))); root.append(nm); }
+  root.append(v, big, ctl, msg);
+  const fmt = t => { if (!isFinite(t)) return "0:00"; t = Math.floor(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60;
+    return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0"); };
+  let drag = false, idleT;
+  const upd = () => {
+    const d = v.duration || 0; if (!drag) seek.value = d ? v.currentTime / d * 1000 : 0;
+    seek.style.setProperty("--p", (d ? v.currentTime / d * 100 : 0) + "%");
+    const b = v.buffered; seek.style.setProperty("--b", (d && b.length ? b.end(b.length - 1) / d * 100 : 0) + "%");
+    time.textContent = fmt(v.currentTime) + " / " + fmt(d);
+  };
+  const toggle = () => v.paused ? v.play().catch(() => {}) : v.pause();
+  const wake = () => { root.classList.remove("idle"); clearTimeout(idleT); if (!v.paused) idleT = setTimeout(() => root.classList.add("idle"), 2500); };
+  const jump = dt => { v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + dt)); upd(); };
+  const setVol = x => { v.volume = Math.max(0, Math.min(1, x)); v.muted = false; };
+  v.addEventListener("click", toggle); big.addEventListener("click", toggle); play.onclick = toggle;
+  back.onclick = () => jump(-10); fwd.onclick = () => jump(10);
+  v.addEventListener("play", () => { players.forEach(p => p !== v && p.pause()); root.classList.add("playing"); play.textContent = "⏸"; wake(); });
+  v.addEventListener("pause", () => { root.classList.remove("playing","idle"); play.textContent = "▶"; });
+  v.addEventListener("ended", () => { root.classList.remove("playing"); play.textContent = "▶"; });
+  ["timeupdate","loadedmetadata","progress","durationchange"].forEach(e => v.addEventListener(e, upd));
+  v.addEventListener("error", () => root.classList.add("bad"));
+  v.addEventListener("volumechange", () => { mute.textContent = v.muted || v.volume === 0 ? "🔇" : "🔊"; const x = v.muted ? 0 : v.volume; vol.value = x; vol.style.setProperty("--p", x * 100 + "%"); });
+  seek.addEventListener("input", () => { drag = true; if (v.duration) v.currentTime = seek.value / 1000 * v.duration; upd(); });
+  seek.addEventListener("change", () => { drag = false; });
+  vol.addEventListener("input", () => setVol(+vol.value)); mute.onclick = () => { v.muted = !v.muted; };
+  const speeds = [1, 1.25, 1.5, 2, .5, .75]; spd.onclick = () => { const n = speeds[(speeds.indexOf(v.playbackRate) + 1) % speeds.length]; v.playbackRate = n; spd.textContent = n + "×"; };
+  const goFs = () => { if (document.fullscreenElement) document.exitFullscreen(); else (root.requestFullscreen || v.webkitEnterFullscreen || (() => {})).call(root.requestFullscreen ? root : v); };
+  fs.onclick = goFs; v.addEventListener("dblclick", goFs);
+  document.addEventListener("fullscreenchange", () => root.classList.toggle("fs", document.fullscreenElement === root));
+  root.addEventListener("mousemove", wake); root.addEventListener("touchstart", wake, { passive: true });
+  root.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const onRange = e.target.type === "range", k = e.key;
+    if (k === " " || k === "k") { if (e.target.tagName === "BUTTON") return; toggle(); }
+    else if (k === "j") jump(-10); else if (k === "l") jump(10);
+    else if (k === "ArrowLeft" && !onRange) jump(-5); else if (k === "ArrowRight" && !onRange) jump(5);
+    else if (k === "ArrowUp" && !onRange) setVol(v.volume + .1); else if (k === "ArrowDown" && !onRange) setVol(v.volume - .1);
+    else if (k === "m") v.muted = !v.muted; else if (k === "f") goFs(); else if (k === "Home") v.currentTime = 0;
+    else return;
+    e.preventDefault(); wake();
+  });
+  players.add(v); vol.style.setProperty("--p","100%"); return root;
+}
+
+/* ================= other media: audio, YouTube/Vimeo (click to load), PDF, files ================= */
+function card(icon, title, sub) {
+  const c = el("div","mcard"); c.append(el("span","ic",icon)); const t = el("div","grow"); t.append(el("div","",title), el("small","",sub)); c.append(t); return c;
+}
+function openLink(src, label) { const a = el("a","btn sm",label || tr("open")); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; return a; }
+const hostOf = u => { try { return new URL(u).hostname; } catch (_) { return u; } };
+const allowedHosts = () => { try { return JSON.parse(localStorage.getItem("tc.hosts") || "[]"); } catch (_) { return []; } };
+const autoLoad = () => localStorage.getItem("tc.autoload") === "1";
+// external media is not fetched until the reader agrees (privacy: the host would see their IP)
+function gate(kind, src, build) {
+  const host = hostOf(src);
+  if (autoLoad() || allowedHosts().includes(host)) return build();
+  const c = card(kind === "image" ? "🖼" : kind === "audio" ? "🎵" : "🎬", tr("mediaFrom", { kind: tr(kind === "image" ? "kImage" : kind === "audio" ? "kAudio" : "kVideo"), host }), tr("mediaSub"));
+  c.classList.add("click"); c.dataset.gate = kind;
+  const go = el("button","btn sm pri",tr("load")), al = el("button","btn sm",tr("always", { host }));
+  go.onclick = () => c.replaceWith(build());
+  al.onclick = () => { const h = allowedHosts(); h.push(host); localStorage.setItem("tc.hosts", JSON.stringify(h)); c.replaceWith(build()); };
+  c.append(go, al); return c;
+}
+function makeMedia(kind, src, id, alt) {
+  if (kind === "video") return gate(kind, src, () => makePlayer(src, false));
+  if (kind === "audio") return gate(kind, src, () => makePlayer(src, true));
+  if (kind === "image") return gate(kind, src, () => { const i = el("img"); i.src = src; i.alt = alt || ""; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; return i; });
+  const name = decodeURIComponent(src.split("?")[0].split("/").pop() || src);
+  if (kind === "youtube" || kind === "vimeo") {
+    const host = kind === "youtube" ? "youtube-nocookie.com" : "player.vimeo.com";
+    const c = card("▶", tr(kind === "youtube" ? "ytTitle" : "vimeoTitle"), tr("clickLoad", { host })); c.classList.add("click");
+    const go = el("button","btn sm pri",tr("load")); c.append(go, openLink(src));
+    go.onclick = () => {
+      const f = el("iframe","vf"); f.src = kind === "youtube" ? `https://www.youtube-nocookie.com/embed/${id}` : `https://player.vimeo.com/video/${id}?dnt=1`;
+      f.allow = "fullscreen; picture-in-picture; encrypted-media"; f.allowFullscreen = true; f.referrerPolicy = "no-referrer"; f.loading = "lazy";
+      f.sandbox = "allow-scripts allow-same-origin allow-presentation allow-popups"; c.replaceWith(f);
+    }; return c;
+  }
+  if (kind === "pdf") {
+    const c = card("📄", name, tr("pdfDoc")); const pv = el("button","btn sm",tr("preview"));
+    pv.onclick = () => { const w = el("div","pdfw"); const f = el("iframe","pf"); f.src = src; f.referrerPolicy = "no-referrer"; f.title = name; w.append(f, openLink(src, tr("openTab"))); c.replaceWith(w); };
+    c.append(pv, openLink(src)); return c;
+  }
+  const c = card("📎", name, tr("fileCard")); c.append(openLink(src, tr("download"))); return c;
+}
+
+/* ================= writing: Adena wallet or gnokey ================= */
+let wallet = { addr: null };
+const hasAdena = () => typeof window.adena !== "undefined";
+async function connect() {
+  if (!hasAdena()) { toast(tr("noAdena")); return null; }
+  try {
+    await adena.AddEstablish("Thoughtcrime");
+    try { await adena.AddNetwork({ chainId: CFG.chain, chainName: "Gno Onyx testnet", rpcUrl: CFG.rpc }); } catch (_) {}
+    try { await adena.SwitchNetwork(CFG.chain); } catch (_) {}
+    const a = await adena.GetAccount(); wallet.addr = a && a.data && a.data.address;
+    if (wallet.addr) localStorage.setItem("tc.addr", wallet.addr);
+  } catch (e) { toast(tr("walletErr", { m: errText(e) })); }
+  paintWallet(); return wallet.addr;
+}
+function paintWallet() { $("#wbtn").textContent = wallet.addr ? wallet.addr.slice(0,7) + "…" + wallet.addr.slice(-4) : tr("connect"); }
+$("#wbtn").onclick = async () => { if (wallet.addr) location.hash = "#/u/" + wallet.addr; else connect(); };
+const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+function gnokeyCmd(tx) {
+  return `gnokey maketx call -pkgpath ${CFG.realm} -func ${tx.func} \\\n` + tx.args.map(a => `  -args ${shq(a)} \\\n`).join("") +
+    (tx.send ? `  -send ${tx.send} \\\n` : "") +
+    `  -gas-fee 1000000ugnot -gas-wanted 50000000 -broadcast -chainid ${CFG.chain} -remote ${CFG.rpc} YOUR_KEY`;
+}
+function openModal(m, b, onClose) {
+  const prev = document.activeElement; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+  const h = b.querySelector("h3"); if (h) { h.id = "mt" + Date.now(); m.setAttribute("aria-labelledby", h.id); }
+  const foc = () => [...b.querySelectorAll("button:not([disabled]),input,textarea,select,a[href]")];
+  m.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+    else if (e.key === "Tab") { const f = foc(); if (!f.length) return; const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); } else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); } }
+  });
+  m._restore = () => { if (prev && prev.focus && document.contains(prev)) prev.focus(); };
+  document.body.append(m); (foc()[0] || b).focus();
+}
+const closeModal = m => { m.remove(); if (m._restore) m._restore(); };
+function askDialog(title, label, value, opts = {}) {
+  return new Promise(res => {
+    const m = el("div","modal"), b = el("div","box"); m.append(b); const done = v => { closeModal(m); res(v); }; m.onclick = e => { if (e.target === m) done(null); };
+    b.append(el("h3","",title)); const lab = el("label","",label); const inp = el(opts.textarea ? "textarea" : "input","f"); inp.id = "ask" + Date.now(); lab.htmlFor = inp.id; inp.value = value || "";
+    const cnt = el("div","cnt"); const upd = () => { if (opts.max) { const n = u8len(inp.value); cnt.textContent = tr("bytes", { n, max: opts.max }); cnt.className = "cnt" + (n > opts.max ? " bad" : ""); } };
+    inp.oninput = upd; upd();
+    const ok = el("button","btn pri",tr("ok")), no = el("button","btn ghost",tr("cancel")), act = el("div","kv"); act.style.marginTop = "14px"; act.append(ok, no);
+    ok.onclick = () => { if (opts.max && u8len(inp.value) > opts.max) return; done(inp.value); }; no.onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === "Enter" && !opts.textarea) ok.onclick(); };
+    b.append(lab, inp, cnt, act); openModal(m, b, () => done(null));
+  });
+}
+function txDialog(tx, extra) {
+  return new Promise(res => {
+    const m = el("div","modal"), b = el("div","box"); m.append(b); m.onclick = e => { if (e.target === m) close(); };
+    const close = () => { closeModal(m); res(false); };
+    b.append(el("h3","",tx.title));
+    const info = el("div","meta"); info.append(el("span","",`${CFG.realm}.${tx.func}`), el("span","", tx.send ? tr("cost", { n: fmtN(parseInt(tx.send)) }) : tr("free"))); b.append(info);
+    if (extra) b.append(extra);
+    const act = el("div","kv"); act.style.marginTop = "14px";
+    const ad = el("button","btn pri", hasAdena() ? tr("signAdena") : tr("adenaMissing")); ad.disabled = !hasAdena();
+    ad.onclick = async () => {
+      ad.disabled = true; ad.textContent = tr("waiting");
+      try {
+        if (!wallet.addr && !(await connect())) throw new Error(tr("notConnected"));
+        const r = await adena.DoContract({ messages: [{ type: "/vm.m_call", value: { caller: wallet.addr, send: tx.send || "", pkg_path: CFG.realm, func: tx.func, args: tx.args } }], gasFee: 1000000, gasWanted: 50000000 });
+        if (r && (r.status === "failure" || (r.code && r.code !== 0 && r.status !== "success"))) throw new Error([r.type, r.message, JSON.stringify(r.data || {})].join(" "));
+        closeModal(m); res(true); toast(tr("txSent"));
+        cache.clear(); setTimeout(route, 2500);
+      } catch (e) { ad.disabled = false; ad.textContent = tr("signAdena"); toast(tr("failed", { m: errText(e) }), 6000); }
+    };
+    const cp = el("button","btn",tr("copyCmd"));
+    const pre = el("pre","",gnokeyCmd(tx));
+    cp.onclick = () => navigator.clipboard.writeText(pre.textContent).then(() => toast(tr("copied")), () => toast(tr("copyFailed")));
+    const x = el("button","btn ghost",tr("cancel")); x.onclick = close;
+    act.append(ad, cp, x); b.append(act, el("label","",tr("gnokeyLabel")), pre);
+    openModal(m, b, close);
+  });
+}
+const call = (title, func, args, send, extra) => txDialog({ title, func, args: args.map(String), send }, extra);
+function doVote(t, r, up) { return call(tr(up ? "upvote" : "downvote"), "Vote", [t, r, up], "").then(); }
+function doTip(t, r) {
+  const inp = el("input","f"); inp.type = "number"; inp.min = 0.0001; inp.step = "any"; inp.value = "0.1";
+  const w = el("div"); w.append(el("label","",tr("tipLabel")), inp);
+  const tx = { title: tr("tipTitle"), func: "Tip", args: [String(t), String(r)], get send() { return Math.max(100, Math.round(parseFloat(inp.value || 0) * 1e6)) + "ugnot"; } };
+  inp.oninput = () => { const p = $(".modal pre"); if (p) p.textContent = gnokeyCmd(tx); };
+  return txDialog(tx, w);
+}
+
+/* ================= views ================= */
+const app = $("#app");
+const view = n => { app.replaceChildren(n); window.scrollTo(0, 0); };
+const markCurrent = f => f.querySelectorAll(".chip.on,.tabs a.on").forEach(a => a.setAttribute("aria-current","true"));
+const loading = () => { const d = el("div","spin"); view(d); };
+const fail = e => { view(el("div","err",tr("loadErr", { m: e.message || e }))); };
+const href = (path, q) => { const s = new URLSearchParams(Object.entries(q || {}).filter(([, v]) => v)).toString(); return "#/" + path + (s ? "?" + s : ""); };
+
+function pager(page, pages, mk) {
+  if (pages <= 1) return el("span");
+  const d = el("div","pager"); const prev = el("a","btn sm",tr("prev")), next = el("a","btn sm",tr("next"));
+  if (page > 1) prev.href = mk(page - 1); else { prev.style.visibility = "hidden"; }
+  if (page < pages) next.href = mk(page + 1); else { next.style.visibility = "hidden"; }
+  d.append(prev, el("span","",`${page} / ${pages}`), next); return d;
+}
+function threadRow(t) {
+  const r = el("div","row"); const sc = el("div","score" + (t.score > 0 ? " pos" : t.score < 0 ? " neg" : ""));
+  sc.append(el("span","",(t.score > 0 ? "+" : "") + t.score), el("small","",tr("score")));
+  const body = el("div"); const h = el("h3"); const a = el("a","",t.title); a.href = "#/t/" + t.id; h.append(a);
+  const m = el("div","meta");
+  m.append(who(t.name, t.addr), el("span","",ago(t.when)), el("span","","💬 " + t.replies));
+  t.tags.forEach(g => { const a = el("a","tag","#" + g); a.href = "#/tag/" + g; m.append(a); });
+  body.append(h, m); r.append(sc, body); return r;
+}
+async function listView(path, q, title, showHero) {
+  loading();
+  const sort = q.get("sort") ? (q.get("sort") === "top" ? "top" : "new") : (localStorage.getItem("tc.sort") === "top" ? "top" : "new"), page = +q.get("page") || 1;
+  localStorage.setItem("tc.sort", sort); localStorage.setItem("tc.last", path.startsWith("tag/") ? path : "");
+  let d, tags; try { [d, tags] = await Promise.all([loadList(path, sort, page), loadTags().catch(() => [])]); } catch (e) { return fail(e); }
+  const f = document.createDocumentFragment();
+  if (showHero) {
+    const hero = el("div","hero"); const h1 = el("h1","",tr("heroA")); h1.append(el("span","",tr("heroB"))); hero.append(h1, el("p","",tr("heroP")));
+    f.append(hero);
+  }
+  const chips = el("div","chips"); const all = el("a","chip" + (path === "" ? " on" : ""),tr("allThreads")); all.href = "#/"; chips.append(all);
+  const names = tags.map(x => x.tag), cur = path.startsWith("tag/") ? path.slice(4) : "";
+  if (cur && !names.includes(cur)) names.push(cur);
+  names.forEach(g => { const a = el("a","chip" + (g === cur ? " on" : ""),"#" + g); a.href = "#/tag/" + g; chips.append(a); }); f.append(chips);
+  const bar = el("div","bar"); bar.append(el("h2","",title), el("span","grow"));
+  const tabs = el("div","tabs"); ["new","top"].forEach(s => { const a = el("a", s === sort ? "on" : "", s === "new" ? tr("newest") : tr("top")); a.href = href(path, { sort: s }); tabs.append(a); });
+  bar.append(tabs); f.append(bar);
+  if (!d.rows.length) f.append(el("div","empty", path === "" ? tr("noThreadsHome") : tr("nothingHere")));
+  d.rows.forEach(t => f.append(threadRow(t)));
+  f.append(pager(d.page, d.pages, p => href(path, { sort, page: p })));
+  markCurrent(f); view(f);
+}
+async function searchView(q) {
+  const term = (q.get("q") || "").replace(/[&#]/g, " ").trim(); $("#sq").value = term;
+  loading(); let sr; try { sr = await loadSearch(term); } catch (e) { return fail(e); }
+  const f = document.createDocumentFragment(); const bar = el("div","bar"); bar.append(el("h2","",tr("searchH", { q: term }))); f.append(bar);
+  const rows = sr.rows; if (!rows.length) f.append(el("div","empty",tr("noResults")));
+  rows.forEach(t => f.append(threadRow(t))); view(f);
+}
+function postCard(p, t, rid) {
+  const c = el("article","post" + (rid ? "" : " op")); if (rid) c.id = "r" + rid;
+  if (p.quote) { const q = el("div","qt", "↩ #" + p.quote.id + " · " + p.quote.text); q.onclick = () => { const x = $("#r" + p.quote.id); if (x) { x.scrollIntoView({ block: "center" }); x.classList.remove("flash"); void x.offsetWidth; x.classList.add("flash"); } }; c.append(q); }
+  const h = el("div","post-h"); h.append(who(p.name, p.addr), el("span","",ago(p.when)), el("span","", p.when));
+  if (rid) h.append(el("span","","#" + rid)); c.append(h, mdEl(p.body));
+  const f = el("div","post-f"); const v = el("div","vote");
+  const up = el("button","","▲"), dn = el("button","","▼"); up.title = tr("upvote"); dn.title = tr("downvote"); up.setAttribute("aria-label", tr("upvote")); dn.setAttribute("aria-label", tr("downvote"));
+  up.onclick = () => doVote(t, rid || 0, true); dn.onclick = () => doVote(t, rid || 0, false);
+  v.append(up, el("b","",(p.score > 0 ? "+" : "") + p.score), dn); f.append(v);
+  const tip = el("button","btn sm ghost",tr("tip") + (p.tips ? " · " + fmtN(p.tips) + " GNOT" : "")); tip.onclick = () => doTip(t, rid || 0); f.append(tip);
+  if (rid) { const rp = el("button","btn sm ghost",tr("reply")); rp.onclick = () => { replyQuote.value = rid; $("#rbody").focus(); $("#rform").scrollIntoView({ behavior: "smooth", block: "center" }); updQuote(); }; f.append(rp); }
+  const lk = el("button","btn sm ghost","🔗"); lk.title = tr("copyLink"); lk.setAttribute("aria-label", tr("copyLink"));
+  lk.onclick = () => navigator.clipboard.writeText(location.href.split("#")[0] + "#/t/" + t + (rid ? "/r/" + rid : "")).then(() => toast(tr("linkCopied")), () => toast(tr("copyFailed")));
+  f.append(lk); c.append(f); return c;
+}
+let pollT; const stopPoll = () => clearInterval(pollT);
+function startPoll(id, sort, page, total) {
+  stopPoll();
+  pollT = setInterval(async () => {
+    if (document.hidden) return; cache.delete(`j:t:${id}:${sort}:${page}`);
+    try { const r = await loadThread(id, sort, page);
+      if (r && r.total > total) { stopPoll(); const b = el("button","banner",tr("newReplies", { n: r.total - total })); b.setAttribute("role","status"); b.onclick = () => { cache.clear(); route(); }; app.prepend(b); }
+    } catch (_) {}
+  }, CFG.pollMs);
+}
+let replyQuote, updQuote;
+async function threadView(id, q, focus) {
+  loading(); const sort = q.get("sort") === "top" ? "top" : "new", page = +q.get("page") || (focus && sort === "new" ? Math.ceil(focus / CFG.pageSize) : 1);
+  let d; try { d = await loadThread(id, sort, page); } catch (e) { return fail(e); }
+   if (!d) return view(el("div","empty",tr("threadNF")));
+  const f = document.createDocumentFragment(); document.title = d.title + " · Thoughtcrime";
+  const back = el("a","",tr("backAll")); back.href = "#/"; back.style.fontSize = ".9rem"; f.append(back);
+  const h = el("h1","",d.title); h.style.cssText = "margin:.4em 0 .3em;letter-spacing:-.02em;line-height:1.2"; f.append(h);
+  const m = el("div","meta");
+  d.tags.forEach(g => { const a = el("a","tag","#" + g); a.href = "#/tag/" + g; m.append(a); }); m.style.marginBottom = "14px"; f.append(m);
+  f.append(postCard(d.post, id, 0));
+  const bar = el("div","bar"); bar.append(el("h2","",tr("repliesH", { n: d.total })), el("span","grow"));
+  const tabs = el("div","tabs"); [["new",tr("oldest")],["top",tr("top")]].forEach(([s, lab]) => { const a = el("a", s === sort ? "on" : "", lab); a.href = href("t/" + id, { sort: s === "top" ? "top" : "" }); tabs.append(a); });
+  bar.append(tabs); f.append(bar);
+  d.replies.forEach(r => f.append(postCard(r, id, r.id)));
+  f.append(pager(d.page, d.pages, p => href("t/" + id, { sort: sort === "top" ? "top" : "", page: p })));
+  // reply composer
+  const form = el("div","card"); form.id = "rform"; form.append(el("h3","",tr("replyH")));
+  form.append(el("label","",tr("replyingTo")));
+  replyQuote = el("select","f"); replyQuote.append(new Option(tr("theThread"), 0));
+  d.replies.forEach(r => replyQuote.append(new Option(`#${r.id} · ${r.name}`, r.id)));
+  const qp = el("div","qt"); qp.style.display = "none";
+  updQuote = () => { const r = d.replies.find(x => x.id == replyQuote.value); qp.style.display = r ? "" : "none"; if (r) qp.textContent = r.body.slice(0, 140); };
+  replyQuote.onchange = updQuote; form.append(replyQuote, qp);
+  const comp = composer("rbody", CFG.maxBody); form.append(comp.box);
+  const send = el("button","btn pri",tr("postReply") + " · " + fmtN(CFG.feeReply) + " GNOT"); send.style.marginTop = "12px";
+  send.onclick = () => { const b = comp.ta.value.trim(); if (!b) return toast(tr("writeFirst")); if (u8len(b) > CFG.maxBody) return toast(tr("tooLong"));
+    call(tr("postReply"), "Reply", [id, replyQuote.value, b], CFG.feeReply + "ugnot"); };
+  form.append(send); f.append(form); markCurrent(f); view(f);
+  startPoll(id, sort, page, d.total);
+  if (focus) { const x = $("#r" + focus); if (x) { x.scrollIntoView({ block: "center" }); x.classList.add("flash"); } }
+}
+function composer(id, max) {
+  const box = el("div"); const lab = el("label","",tr("msgLabel"));
+  const split = el("div","split"); const ta = el("textarea","f"); ta.id = id; ta.placeholder = tr("sayPh");
+  const pv = el("div","prev"); pv.append(el("span","", tr("preview")));
+  const cnt = el("div","cnt");
+  const upd = () => { const n = u8len(ta.value); cnt.textContent = tr("bytes", { n, max }); cnt.className = "cnt" + (n > max ? " bad" : ""); pv.replaceChildren(ta.value.trim() ? mdEl(ta.value) : el("span","empty",tr("preview"))); };
+  let tm; ta.oninput = () => { clearTimeout(tm); tm = setTimeout(upd, 250); cnt.textContent = tr("bytes", { n: u8len(ta.value), max }); };
+  const vb = el("button","btn sm",tr("insertMedia")); vb.type = "button";
+  vb.onclick = async () => { const u = await askDialog(tr("insertMedia"), tr("mediaPrompt"), ""); if (!u || !u.trim()) return;
+    const url = safeUrl(u.trim()), k = url && kindOf(url); if (!k) return toast(tr("unsupportedUrl"));
+    ta.value += (ta.value && !ta.value.endsWith("\n") ? "\n\n" : "") + "![" + k.kind + "](" + u.trim() + ")\n"; upd(); ta.focus(); };
+  split.append(ta, pv); box.append(lab, split, cnt, vb); upd(); return { box, ta };
+}
+function newView() {
+  document.title = tr("newThreadH") + " · Thoughtcrime";
+  const f = el("div","card"); f.style.marginTop = "24px"; f.append(el("h2","",tr("newThreadH")));
+  f.append(el("label","",tr("titleLabel"))); const ti = el("input","f"); ti.maxLength = 120; f.append(ti);
+  f.append(el("label","",tr("tagsLabel"))); const tg = el("input","f"); tg.placeholder = "gno, video"; f.append(tg);
+  const comp = composer("nbody", CFG.maxBody); f.append(comp.box);
+  const go = el("button","btn pri",tr("createThread") + " · " + fmtN(CFG.feeThread) + " GNOT"); go.style.marginTop = "12px";
+  go.onclick = () => { const t = ti.value.trim(), b = comp.ta.value.trim(); if (!t || !b) return toast(tr("titleMsgReq"));
+    if (u8len(t) > CFG.maxTitle) return toast(tr("titleLong")); if (u8len(b) > CFG.maxBody) return toast(tr("msgLong"));
+    call(tr("createThread"), "CreateThread", [t, b, tg.value.trim().toLowerCase().replace(/\s+/g,"")], CFG.feeThread + "ugnot").then(ok => { if (ok) location.hash = "#/"; }); };
+  f.append(go); view(f);
+}
+async function userView(addr, q) {
+  const page = +q.get("page") || 1;
+  loading(); let u; try { u = await loadUser(addr, page); } catch (e) { return fail(e); }
+   if (!u) return view(el("div","empty",tr("profileNF")));
+  const f = document.createDocumentFragment(); const c = el("div","card"); c.style.margin = "24px 0 16px";
+  const h = el("h2"); h.style.margin = "0 0 4px"; h.append(who(u.name, u.addr)); c.append(h);
+  const a = el("div","meta"); a.append(el("code","",u.addr)); c.append(a); if (u.bio) c.append(el("p","",u.bio));
+  if (wallet.addr === addr) {
+    const k = el("div","kv"); const n = el("button","btn sm",tr("setNick")), b = el("button","btn sm",tr("setBio"));
+    n.onclick = async () => { const v = await askDialog(tr("setNick"), tr("nickPrompt"), "", { max: 24 }); if (v != null) call(tr("setNick"), "SetNickname", [v.trim()], ""); };
+    b.onclick = async () => { const v = await askDialog(tr("setBio"), tr("bioPrompt"), u.bio, { textarea: true, max: 512 }); if (v != null) call(tr("setBio"), "SetBio", [v.trim()], ""); };
+    k.append(n, b); c.append(k);
+  }
+  f.append(c, Object.assign(el("h2","",tr("threadsH")), { style: "font-size:1.2rem" }));
+  if (!u.rows.length) f.append(el("div","empty",tr("noThreads")));
+  u.rows.forEach(t => f.append(threadRow(t)));
+  f.append(pager(u.page, u.pages, p => href("u/" + addr, { page: p }))); view(f);
+}
+
+/* ================= router ================= */
+async function route() {
+  document.title = "Thoughtcrime"; players.clear(); stopPoll();
+  const h = location.hash.replace(/^#\/?/, ""); const qi = h.indexOf("?");
+  const path = decodeURIComponent(qi < 0 ? h : h.slice(0, qi)).replace(/\/+$/, ""), q = new URLSearchParams(qi < 0 ? "" : h.slice(qi + 1));
+  let m;
+  if (path === "") return listView("", q, tr("allThreads"), true);
+  if (path === "new") return newView();
+  if (path === "search") return searchView(q);
+  if ((m = /^tag\/([a-z0-9_-]+)$/.exec(path))) return listView(path, q, "#" + m[1]);
+  if ((m = /^t\/(\d+)(?:\/r\/(\d+))?$/.exec(path))) return threadView(+m[1], q, m[2] ? +m[2] : 0);
+  if ((m = /^u\/(g1[a-z0-9]+)$/.exec(path))) return userView(m[1], q);
+  view(el("div","empty",tr("pageNF")));
+}
+window.addEventListener("hashchange", route);
+$("#sf").onsubmit = e => { e.preventDefault(); const v = $("#sq").value.trim(); if (v) location.hash = "#/search?q=" + encodeURIComponent(v).replace(/%20/g, "+"); };
+const th = localStorage.getItem("tc.theme"); if (th === "dark") document.documentElement.dataset.theme = "dark";
+$("#theme").onclick = () => { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; localStorage.setItem("tc.theme", n); };
+$("#fr").textContent = CFG.realm; $("#gw").href = CFG.gnoweb + REALM_URL;
+$("#ri").value = CFG.realm;
+function paintRealm() { const b = $("#rb"); b.hidden = CFG.realm === CFG.defaultRealm; if (!b.hidden) b.textContent = tr("realmCustom", { r: CFG.realm }); }
+const reloadClean = () => { if (location.search) location.assign(location.pathname + "#/"); else { location.hash = "#/"; location.reload(); } };
+$("#rf").onsubmit = e => { e.preventDefault(); const v = $("#ri").value.trim();
+  if (!REALM_RE.test(v)) return toast(tr("realmBad"));
+  if (v === CFG.defaultRealm) localStorage.removeItem("tc.realm"); else localStorage.setItem("tc.realm", v);
+  reloadClean(); };
+$("#rreset").onclick = () => { localStorage.removeItem("tc.realm"); reloadClean(); };
+wallet.addr = localStorage.getItem("tc.addr");
+const ls = $("#lang"); Object.entries(LANGS).forEach(([c, n]) => ls.append(new Option(n, c))); ls.value = LANG;
+ls.onchange = () => { LANG = ls.value; localStorage.setItem("tc.lang", LANG); applyStatic(); route(); };
+const al = $("#autoload"); al.checked = autoLoad(); al.onchange = () => { localStorage.setItem("tc.autoload", al.checked ? "1" : "0"); route(); };
+$("#skip").onclick = e => { e.preventDefault(); app.focus(); };
+if (!location.hash) { const last = localStorage.getItem("tc.last"); if (last && last.startsWith("tag/")) location.replace("#/" + last); }
+applyStatic();
+// fees are owner-adjustable on-chain: read the current ones before the first render (defaults if that fails)
+qjson("FeesJSON()").then(f => { if (Number.isInteger(f.thread) && Number.isInteger(f.reply)) { CFG.feeThread = f.thread; CFG.feeReply = f.reply; } }).catch(() => {}).finally(route);
+</script>
+</body>
+</html>
