@@ -230,6 +230,13 @@ const CFG = {
   ipfs:   "https://ipfs.io/ipfs/",          // gateway used for ipfs:// links
   feeThread: 100000, feeReply: 10000,        // ugnot; defaults, replaced at startup by the realm's FeesJSON() (owner-adjustable)
   maxBody: 4096, maxTitle: 120, pageSize: 10, pollMs: 30000,
+  // gas limits per function (measured on onyx-1 with ~1.6x headroom) and the price offered per gas unit
+  // (2x the chain minimum of 1ugnot/1000gas); unused gas is not refunded, so keep these tight
+  gas: { CreateThread: 30000000, Reply: 15000000, Vote: 15000000, Tip: 13000000, SetNickname: 12000000, SetBio: 12000000 },
+  gasPrice: 0.002,
+  // storage deposit (GNOT) measured on onyx-1 for the state each call adds; a new tag or a first post by an author costs more
+  deposit: { CreateThread: "1–3", Reply: "0.2–0.35", Vote: "0.1–0.25", Tip: "0", SetNickname: "0.3", SetBio: "0.01–0.3" },
+  timeoutMs: 15000,
 };
 CFG.defaultRealm = CFG.realm;
 const REALM_RE = /^gno\.land\/r\/[a-z0-9_-]+(\/[a-z0-9_-]+)+$/;
@@ -243,7 +250,7 @@ const LANGS = { en:"English", pl:"Polski", ko:"한국어", de:"Deutsch", fr:"Fra
 const I18N = {
 en: {
   searchPh:"Search…", newThread:"+ New thread", connect:"Connect", wallet:"Wallet", theme:"Theme", language:"Language",
-  footStatic:"Static frontend · data and logic live on-chain at", footGnoweb:"Open in GnoWeb", footPrivacy:"No cookies, no tracking, no server.",
+  footStatic:"Static frontend · data and logic live on-chain at", footGnoweb:"Open in GnoWeb", footPrivacy:"No cookies, no analytics, no app server.",
   heroA:"Decentralized discussion ", heroB:"beyond centralized control.",
   heroP:"Every post lives on the gno.land blockchain. No admins, no servers, no takedowns. Images, video, audio and PDFs embed right here.",
   metaDesc:"Decentralized discussion beyond centralized control. Forum running fully on-chain on gno.land.",
@@ -253,7 +260,7 @@ en: {
   ytTitle:"YouTube video", vimeoTitle:"Vimeo video", clickLoad:"Click to load — this connects to {host}", load:"Load", open:"Open ↗",
   pdfDoc:"PDF document", preview:"Preview", openTab:"Open in new tab ↗", fileCard:"File — opens/downloads from an external host", download:"Download ↗",
   noAdena:"Adena wallet not found. You can still sign with gnokey (shown for each action).", walletErr:"Wallet: {m}",
-  cost:"Cost: {n} GNOT + gas", free:"Free (gas only)", signAdena:"Sign with Adena", adenaMissing:"Adena not detected", waiting:"Waiting for wallet…",
+  cost:"Forum fee: {n} GNOT", free:"No forum fee", netCost:"Network: gas up to {g} GNOT + storage deposit ≈ {d} GNOT", confirmed:"Confirmed in block {h} ✓", syncing:"Confirmed. Waiting for the node to catch up…", retry:"Retry", openGnoweb:"Open in GnoWeb", signAdena:"Sign with Adena", adenaMissing:"Adena not detected", waiting:"Waiting for wallet…",
   notConnected:"wallet not connected", txSent:"Transaction sent ✓", failed:"Failed: {m}", copyCmd:"Copy gnokey command", copied:"Copied", copyFailed:"Copy failed",
   cancel:"Cancel", gnokeyLabel:"gnokey (use any key, e.g. after the CLI setup from the README)",
   tipLabel:"Tip amount (GNOT, min 0.0001; 1% goes to the protocol)", tipTitle:"Send a tip", upvote:"Upvote", downvote:"Downvote",
@@ -303,7 +310,7 @@ en: {
 },
 pl: {
   searchPh:"Szukaj…", newThread:"+ Nowy wątek", connect:"Połącz", wallet:"Portfel", theme:"Motyw", language:"Język",
-  footStatic:"Statyczny frontend · dane i logika działają on-chain pod adresem", footGnoweb:"Otwórz w GnoWeb", footPrivacy:"Bez ciasteczek, śledzenia i serwera.",
+  footStatic:"Statyczny frontend · dane i logika działają on-chain pod adresem", footGnoweb:"Otwórz w GnoWeb", footPrivacy:"Bez ciasteczek, analityki i serwera aplikacji.",
   heroA:"Zdecentralizowana dyskusja ", heroB:"poza centralną kontrolą.",
   heroP:"Każdy wpis żyje na blockchainie gno.land. Bez administratorów, serwerów i cenzury. Obrazy, wideo, audio i PDF osadzają się tutaj.",
   metaDesc:"Zdecentralizowana dyskusja poza centralną kontrolą. Forum działające w całości on-chain na gno.land.",
@@ -313,7 +320,7 @@ pl: {
   ytTitle:"Film z YouTube", vimeoTitle:"Film z Vimeo", clickLoad:"Kliknij, aby wczytać — nawiąże to połączenie z {host}", load:"Wczytaj", open:"Otwórz ↗",
   pdfDoc:"Dokument PDF", preview:"Podgląd", openTab:"Otwórz w nowej karcie ↗", fileCard:"Plik — otwierany/pobierany z zewnętrznego hosta", download:"Pobierz ↗",
   noAdena:"Nie znaleziono portfela Adena. Nadal możesz podpisać przez gnokey (komenda przy każdej akcji).", walletErr:"Portfel: {m}",
-  cost:"Koszt: {n} GNOT + gaz", free:"Bezpłatne (tylko gaz)", signAdena:"Podpisz w Adena", adenaMissing:"Nie wykryto Adena", waiting:"Czekam na portfel…",
+  cost:"Opłata forum: {n} GNOT", free:"Bez opłaty forum", netCost:"Sieć: gaz do {g} GNOT + depozyt za stan ≈ {d} GNOT", confirmed:"Potwierdzono w bloku {h} ✓", syncing:"Potwierdzono. Czekam, aż węzeł nadrobi…", retry:"Ponów", openGnoweb:"Otwórz w GnoWeb", signAdena:"Podpisz w Adena", adenaMissing:"Nie wykryto Adena", waiting:"Czekam na portfel…",
   notConnected:"portfel nie jest połączony", txSent:"Transakcja wysłana ✓", failed:"Błąd: {m}", copyCmd:"Kopiuj komendę gnokey", copied:"Skopiowano", copyFailed:"Nie udało się skopiować",
   cancel:"Anuluj", gnokeyLabel:"gnokey (dowolny klucz, np. po konfiguracji CLI z README)",
   tipLabel:"Kwota napiwku (GNOT, min. 0,0001; 1% trafia do protokołu)", tipTitle:"Wyślij napiwek", upvote:"Głos w górę", downvote:"Głos w dół",
@@ -363,7 +370,7 @@ pl: {
 },
 ko: {
   searchPh:"검색…", newThread:"+ 새 글", connect:"연결", wallet:"지갑", theme:"테마", language:"언어",
-  footStatic:"정적 프런트엔드 · 데이터와 로직은 온체인에 있습니다:", footGnoweb:"GnoWeb에서 열기", footPrivacy:"쿠키 없음, 추적 없음, 서버 없음.",
+  footStatic:"정적 프런트엔드 · 데이터와 로직은 온체인에 있습니다:", footGnoweb:"GnoWeb에서 열기", footPrivacy:"쿠키 없음, 분석 도구 없음, 앱 서버 없음.",
   heroA:"탈중앙화 토론, ", heroB:"중앙의 통제를 넘어서.",
   heroP:"모든 글은 gno.land 블록체인에 저장됩니다. 관리자도, 서버도, 삭제도 없습니다. 이미지, 동영상, 오디오, PDF를 여기서 바로 볼 수 있습니다.",
   metaDesc:"중앙의 통제를 넘어선 탈중앙화 토론. gno.land에서 완전히 온체인으로 동작하는 포럼.",
@@ -373,7 +380,7 @@ ko: {
   ytTitle:"YouTube 동영상", vimeoTitle:"Vimeo 동영상", clickLoad:"클릭하여 불러오기 — {host}에 연결됩니다", load:"불러오기", open:"열기 ↗",
   pdfDoc:"PDF 문서", preview:"미리보기", openTab:"새 탭에서 열기 ↗", fileCard:"파일 — 외부 호스트에서 열기/다운로드", download:"다운로드 ↗",
   noAdena:"Adena 지갑을 찾을 수 없습니다. 각 동작에 표시되는 gnokey로 서명할 수 있습니다.", walletErr:"지갑: {m}",
-  cost:"비용: {n} GNOT + 가스", free:"무료 (가스만)", signAdena:"Adena로 서명", adenaMissing:"Adena가 감지되지 않음", waiting:"지갑 응답 대기 중…",
+  cost:"포럼 수수료: {n} GNOT", free:"포럼 수수료 없음", netCost:"네트워크: 가스 최대 {g} GNOT + 스토리지 예치금 약 {d} GNOT", confirmed:"블록 {h}에서 확인됨 ✓", syncing:"확인됨. 노드 동기화를 기다리는 중…", retry:"다시 시도", openGnoweb:"GnoWeb에서 열기", signAdena:"Adena로 서명", adenaMissing:"Adena가 감지되지 않음", waiting:"지갑 응답 대기 중…",
   notConnected:"지갑이 연결되지 않았습니다", txSent:"트랜잭션 전송됨 ✓", failed:"실패: {m}", copyCmd:"gnokey 명령 복사", copied:"복사됨", copyFailed:"복사 실패",
   cancel:"취소", gnokeyLabel:"gnokey (아무 키나 사용, 예: README의 CLI 설정 후)",
   tipLabel:"팁 금액 (GNOT, 최소 0.0001, 1%는 프로토콜로 전송)", tipTitle:"팁 보내기", upvote:"추천", downvote:"비추천",
@@ -423,7 +430,7 @@ ko: {
 },
 de: {
   searchPh:"Suchen…", newThread:"+ Neuer Thread", connect:"Verbinden", wallet:"Wallet", theme:"Design", language:"Sprache",
-  footStatic:"Statisches Frontend · Daten und Logik liegen on-chain unter", footGnoweb:"In GnoWeb öffnen", footPrivacy:"Keine Cookies, kein Tracking, kein Server.",
+  footStatic:"Statisches Frontend · Daten und Logik liegen on-chain unter", footGnoweb:"In GnoWeb öffnen", footPrivacy:"Keine Cookies, keine Analyse, kein App-Server.",
   heroA:"Dezentrale Diskussion ", heroB:"jenseits zentraler Kontrolle.",
   heroP:"Jeder Beitrag liegt auf der gno.land-Blockchain. Keine Admins, keine Server, keine Löschungen. Bilder, Videos, Audio und PDFs werden direkt hier eingebettet.",
   metaDesc:"Dezentrale Diskussion jenseits zentraler Kontrolle. Forum, das vollständig on-chain auf gno.land läuft.",
@@ -433,7 +440,7 @@ de: {
   ytTitle:"YouTube-Video", vimeoTitle:"Vimeo-Video", clickLoad:"Zum Laden klicken — stellt eine Verbindung zu {host} her", load:"Laden", open:"Öffnen ↗",
   pdfDoc:"PDF-Dokument", preview:"Vorschau", openTab:"In neuem Tab öffnen ↗", fileCard:"Datei — wird von einem externen Host geöffnet/heruntergeladen", download:"Herunterladen ↗",
   noAdena:"Adena-Wallet nicht gefunden. Du kannst weiterhin mit gnokey signieren (bei jeder Aktion angezeigt).", walletErr:"Wallet: {m}",
-  cost:"Kosten: {n} GNOT + Gas", free:"Kostenlos (nur Gas)", signAdena:"Mit Adena signieren", adenaMissing:"Adena nicht erkannt", waiting:"Warte auf Wallet…",
+  cost:"Forumsgebühr: {n} GNOT", free:"Keine Forumsgebühr", netCost:"Netzwerk: Gas bis {g} GNOT + Speicherdepot ≈ {d} GNOT", confirmed:"In Block {h} bestätigt ✓", syncing:"Bestätigt. Warte, bis der Knoten aufholt…", retry:"Erneut versuchen", openGnoweb:"In GnoWeb öffnen", signAdena:"Mit Adena signieren", adenaMissing:"Adena nicht erkannt", waiting:"Warte auf Wallet…",
   notConnected:"Wallet nicht verbunden", txSent:"Transaktion gesendet ✓", failed:"Fehlgeschlagen: {m}", copyCmd:"gnokey-Befehl kopieren", copied:"Kopiert", copyFailed:"Kopieren fehlgeschlagen",
   cancel:"Abbrechen", gnokeyLabel:"gnokey (beliebiger Schlüssel, z. B. nach der CLI-Einrichtung aus der README)",
   tipLabel:"Trinkgeld (GNOT, min. 0,0001; 1 % gehen an das Protokoll)", tipTitle:"Trinkgeld senden", upvote:"Positiv bewerten", downvote:"Negativ bewerten",
@@ -483,7 +490,7 @@ de: {
 },
 fr: {
   searchPh:"Rechercher…", newThread:"+ Nouveau fil", connect:"Connecter", wallet:"Portefeuille", theme:"Thème", language:"Langue",
-  footStatic:"Frontend statique · données et logique hébergées on-chain à", footGnoweb:"Ouvrir dans GnoWeb", footPrivacy:"Pas de cookies, pas de suivi, pas de serveur.",
+  footStatic:"Frontend statique · données et logique hébergées on-chain à", footGnoweb:"Ouvrir dans GnoWeb", footPrivacy:"Pas de cookies, pas d’analytique, pas de serveur d’application.",
   heroA:"Discussion décentralisée ", heroB:"au-delà du contrôle centralisé.",
   heroP:"Chaque message vit sur la blockchain gno.land. Pas d'admins, pas de serveurs, pas de suppressions. Images, vidéos, audio et PDF s'intègrent ici même.",
   metaDesc:"Discussion décentralisée au-delà du contrôle centralisé. Forum fonctionnant entièrement on-chain sur gno.land.",
@@ -493,7 +500,7 @@ fr: {
   ytTitle:"Vidéo YouTube", vimeoTitle:"Vidéo Vimeo", clickLoad:"Cliquez pour charger — cela se connecte à {host}", load:"Charger", open:"Ouvrir ↗",
   pdfDoc:"Document PDF", preview:"Aperçu", openTab:"Ouvrir dans un nouvel onglet ↗", fileCard:"Fichier — ouvert/téléchargé depuis un hôte externe", download:"Télécharger ↗",
   noAdena:"Portefeuille Adena introuvable. Vous pouvez toujours signer avec gnokey (indiqué pour chaque action).", walletErr:"Portefeuille : {m}",
-  cost:"Coût : {n} GNOT + gaz", free:"Gratuit (gaz uniquement)", signAdena:"Signer avec Adena", adenaMissing:"Adena non détecté", waiting:"En attente du portefeuille…",
+  cost:"Frais du forum : {n} GNOT", free:"Aucun frais de forum", netCost:"Réseau : gaz jusqu’à {g} GNOT + dépôt de stockage ≈ {d} GNOT", confirmed:"Confirmé au bloc {h} ✓", syncing:"Confirmé. En attente de la synchronisation du nœud…", retry:"Réessayer", openGnoweb:"Ouvrir dans GnoWeb", signAdena:"Signer avec Adena", adenaMissing:"Adena non détecté", waiting:"En attente du portefeuille…",
   notConnected:"portefeuille non connecté", txSent:"Transaction envoyée ✓", failed:"Échec : {m}", copyCmd:"Copier la commande gnokey", copied:"Copié", copyFailed:"Échec de la copie",
   cancel:"Annuler", gnokeyLabel:"gnokey (n'importe quelle clé, p. ex. après la configuration CLI du README)",
   tipLabel:"Montant du pourboire (GNOT, min. 0,0001 ; 1 % va au protocole)", tipTitle:"Envoyer un pourboire", upvote:"Voter pour", downvote:"Voter contre",
@@ -543,7 +550,7 @@ fr: {
 },
 ja: {
   searchPh:"検索…", newThread:"+ 新規スレッド", connect:"接続", wallet:"ウォレット", theme:"テーマ", language:"言語",
-  footStatic:"静的フロントエンド · データとロジックはオンチェーンにあります:", footGnoweb:"GnoWebで開く", footPrivacy:"Cookieなし、トラッキングなし、サーバーなし。",
+  footStatic:"静的フロントエンド · データとロジックはオンチェーンにあります:", footGnoweb:"GnoWebで開く", footPrivacy:"Cookieなし、アクセス解析なし、アプリサーバーなし。",
   heroA:"分散型の議論、", heroB:"中央集権的な管理を超えて。",
   heroP:"すべての投稿は gno.land ブロックチェーン上にあります。管理者もサーバーも削除もありません。画像・動画・音声・PDFはここに埋め込まれます。",
   metaDesc:"中央集権的な管理を超えた分散型の議論。gno.land上で完全にオンチェーンで動作するフォーラム。",
@@ -553,7 +560,7 @@ ja: {
   ytTitle:"YouTube動画", vimeoTitle:"Vimeo動画", clickLoad:"クリックして読み込み — {host} に接続します", load:"読み込む", open:"開く ↗",
   pdfDoc:"PDFドキュメント", preview:"プレビュー", openTab:"新しいタブで開く ↗", fileCard:"ファイル — 外部ホストから開く/ダウンロード", download:"ダウンロード ↗",
   noAdena:"Adenaウォレットが見つかりません。各操作に表示されるgnokeyで署名できます。", walletErr:"ウォレット: {m}",
-  cost:"費用: {n} GNOT + ガス", free:"無料 (ガスのみ)", signAdena:"Adenaで署名", adenaMissing:"Adenaが検出されません", waiting:"ウォレットを待っています…",
+  cost:"フォーラム手数料: {n} GNOT", free:"フォーラム手数料なし", netCost:"ネットワーク: ガス最大 {g} GNOT + ストレージデポジット 約 {d} GNOT", confirmed:"ブロック {h} で確定 ✓", syncing:"確定しました。ノードの同期を待っています…", retry:"再試行", openGnoweb:"GnoWebで開く", signAdena:"Adenaで署名", adenaMissing:"Adenaが検出されません", waiting:"ウォレットを待っています…",
   notConnected:"ウォレットが接続されていません", txSent:"トランザクションを送信しました ✓", failed:"失敗: {m}", copyCmd:"gnokeyコマンドをコピー", copied:"コピーしました", copyFailed:"コピーに失敗しました",
   cancel:"キャンセル", gnokeyLabel:"gnokey (任意のキー。例: READMEのCLI設定後)",
   tipLabel:"チップ額 (GNOT、最小0.0001、1%はプロトコルへ)", tipTitle:"チップを送る", upvote:"高評価", downvote:"低評価",
@@ -603,7 +610,7 @@ ja: {
 },
 zh: {
   searchPh:"搜索…", newThread:"+ 发新帖", connect:"连接", wallet:"钱包", theme:"主题", language:"语言",
-  footStatic:"静态前端 · 数据与逻辑位于链上：", footGnoweb:"在 GnoWeb 中打开", footPrivacy:"无 Cookie、无追踪、无服务器。",
+  footStatic:"静态前端 · 数据与逻辑位于链上：", footGnoweb:"在 GnoWeb 中打开", footPrivacy:"无 Cookie、无统计分析、无应用服务器。",
   heroA:"去中心化讨论，", heroB:"超越中心化控制。",
   heroP:"每一篇帖子都存储在 gno.land 区块链上。没有管理员，没有服务器，无法删除。图片、视频、音频和 PDF 可直接嵌入显示。",
   metaDesc:"超越中心化控制的去中心化讨论。完全运行在 gno.land 链上的论坛。",
@@ -613,7 +620,7 @@ zh: {
   ytTitle:"YouTube 视频", vimeoTitle:"Vimeo 视频", clickLoad:"点击加载 — 将连接到 {host}", load:"加载", open:"打开 ↗",
   pdfDoc:"PDF 文档", preview:"预览", openTab:"在新标签页中打开 ↗", fileCard:"文件 — 从外部主机打开/下载", download:"下载 ↗",
   noAdena:"未找到 Adena 钱包。你仍可使用 gnokey 签名（每个操作都会显示命令）。", walletErr:"钱包：{m}",
-  cost:"费用：{n} GNOT + Gas", free:"免费（仅 Gas）", signAdena:"使用 Adena 签名", adenaMissing:"未检测到 Adena", waiting:"等待钱包响应…",
+  cost:"论坛费用：{n} GNOT", free:"无论坛费用", netCost:"网络：Gas 最多 {g} GNOT + 存储押金约 {d} GNOT", confirmed:"已在区块 {h} 确认 ✓", syncing:"已确认，正在等待节点同步…", retry:"重试", openGnoweb:"在 GnoWeb 中打开", signAdena:"使用 Adena 签名", adenaMissing:"未检测到 Adena", waiting:"等待钱包响应…",
   notConnected:"钱包未连接", txSent:"交易已发送 ✓", failed:"失败：{m}", copyCmd:"复制 gnokey 命令", copied:"已复制", copyFailed:"复制失败",
   cancel:"取消", gnokeyLabel:"gnokey（任意密钥，例如按 README 配置 CLI 之后）",
   tipLabel:"打赏金额（GNOT，最少 0.0001；1% 归协议）", tipTitle:"打赏", upvote:"赞", downvote:"踩",
@@ -663,7 +670,7 @@ zh: {
 },
 es: {
   searchPh:"Buscar…", newThread:"+ Nuevo hilo", connect:"Conectar", wallet:"Cartera", theme:"Tema", language:"Idioma",
-  footStatic:"Frontend estático · los datos y la lógica viven on-chain en", footGnoweb:"Abrir en GnoWeb", footPrivacy:"Sin cookies, sin rastreo, sin servidor.",
+  footStatic:"Frontend estático · los datos y la lógica viven on-chain en", footGnoweb:"Abrir en GnoWeb", footPrivacy:"Sin cookies, sin analítica, sin servidor de aplicación.",
   heroA:"Discusión descentralizada ", heroB:"más allá del control centralizado.",
   heroP:"Cada publicación vive en la blockchain de gno.land. Sin administradores, sin servidores, sin censura. Imágenes, vídeo, audio y PDF se incrustan aquí mismo.",
   metaDesc:"Discusión descentralizada más allá del control centralizado. Foro que funciona totalmente on-chain en gno.land.",
@@ -673,7 +680,7 @@ es: {
   ytTitle:"Vídeo de YouTube", vimeoTitle:"Vídeo de Vimeo", clickLoad:"Haz clic para cargar — se conectará a {host}", load:"Cargar", open:"Abrir ↗",
   pdfDoc:"Documento PDF", preview:"Vista previa", openTab:"Abrir en pestaña nueva ↗", fileCard:"Archivo — se abre/descarga desde un host externo", download:"Descargar ↗",
   noAdena:"No se encontró la cartera Adena. Aún puedes firmar con gnokey (se muestra en cada acción).", walletErr:"Cartera: {m}",
-  cost:"Coste: {n} GNOT + gas", free:"Gratis (solo gas)", signAdena:"Firmar con Adena", adenaMissing:"Adena no detectada", waiting:"Esperando a la cartera…",
+  cost:"Tarifa del foro: {n} GNOT", free:"Sin tarifa del foro", netCost:"Red: gas hasta {g} GNOT + depósito de almacenamiento ≈ {d} GNOT", confirmed:"Confirmado en el bloque {h} ✓", syncing:"Confirmado. Esperando a que el nodo se sincronice…", retry:"Reintentar", openGnoweb:"Abrir en GnoWeb", signAdena:"Firmar con Adena", adenaMissing:"Adena no detectada", waiting:"Esperando a la cartera…",
   notConnected:"cartera no conectada", txSent:"Transacción enviada ✓", failed:"Error: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"No se pudo copiar",
   cancel:"Cancelar", gnokeyLabel:"gnokey (cualquier clave, p. ej. tras configurar la CLI del README)",
   tipLabel:"Importe de la propina (GNOT, mín. 0,0001; el 1 % va al protocolo)", tipTitle:"Enviar propina", upvote:"Voto positivo", downvote:"Voto negativo",
@@ -723,7 +730,7 @@ es: {
 },
 pt: {
   searchPh:"Pesquisar…", newThread:"+ Novo tópico", connect:"Conectar", wallet:"Carteira", theme:"Tema", language:"Idioma",
-  footStatic:"Frontend estático · dados e lógica vivem on-chain em", footGnoweb:"Abrir no GnoWeb", footPrivacy:"Sem cookies, sem rastreamento, sem servidor.",
+  footStatic:"Frontend estático · dados e lógica vivem on-chain em", footGnoweb:"Abrir no GnoWeb", footPrivacy:"Sem cookies, sem análise, sem servidor de aplicação.",
   heroA:"Discussão descentralizada ", heroB:"além do controle centralizado.",
   heroP:"Cada publicação vive na blockchain gno.land. Sem administradores, sem servidores, sem remoções. Imagens, vídeo, áudio e PDF são incorporados aqui mesmo.",
   metaDesc:"Discussão descentralizada além do controle centralizado. Fórum que roda totalmente on-chain no gno.land.",
@@ -733,7 +740,7 @@ pt: {
   ytTitle:"Vídeo do YouTube", vimeoTitle:"Vídeo do Vimeo", clickLoad:"Clique para carregar — isso conecta a {host}", load:"Carregar", open:"Abrir ↗",
   pdfDoc:"Documento PDF", preview:"Pré-visualizar", openTab:"Abrir em nova aba ↗", fileCard:"Arquivo — abre/baixa de um host externo", download:"Baixar ↗",
   noAdena:"Carteira Adena não encontrada. Você ainda pode assinar com o gnokey (exibido em cada ação).", walletErr:"Carteira: {m}",
-  cost:"Custo: {n} GNOT + gas", free:"Grátis (somente gas)", signAdena:"Assinar com Adena", adenaMissing:"Adena não detectada", waiting:"Aguardando a carteira…",
+  cost:"Taxa do fórum: {n} GNOT", free:"Sem taxa do fórum", netCost:"Rede: gas até {g} GNOT + depósito de armazenamento ≈ {d} GNOT", confirmed:"Confirmado no bloco {h} ✓", syncing:"Confirmado. Aguardando o nó sincronizar…", retry:"Tentar novamente", openGnoweb:"Abrir no GnoWeb", signAdena:"Assinar com Adena", adenaMissing:"Adena não detectada", waiting:"Aguardando a carteira…",
   notConnected:"carteira não conectada", txSent:"Transação enviada ✓", failed:"Falhou: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"Falha ao copiar",
   cancel:"Cancelar", gnokeyLabel:"gnokey (qualquer chave, p. ex. após configurar a CLI do README)",
   tipLabel:"Valor da gorjeta (GNOT, mín. 0,0001; 1% vai para o protocolo)", tipTitle:"Enviar gorjeta", upvote:"Voto positivo", downvote:"Voto negativo",
@@ -836,7 +843,7 @@ function who(name, addr) {
 const cache = new Map();
 async function abci(path, data) {
   const url = `${CFG.rpc}/abci_query?path=${encodeURIComponent('"'+path+'"')}&data=${encodeURIComponent('"'+b64(data)+'"')}`;
-  const r = await fetch(url); if (!r.ok) throw new Error("RPC HTTP " + r.status);
+  const r = await fetch(url, { signal: AbortSignal.timeout(CFG.timeoutMs) }); if (!r.ok) throw new Error("RPC HTTP " + r.status);
   const j = await r.json(); const rb = j.result && j.result.response && j.result.response.ResponseBase;
   if (!rb) throw new Error("Bad RPC response");
   if (rb.Error) throw new Error("Realm query failed");
@@ -1079,10 +1086,12 @@ async function connect() {
 function paintWallet() { $("#wbtn").textContent = wallet.addr ? wallet.addr.slice(0,7) + "…" + wallet.addr.slice(-4) : tr("connect"); }
 $("#wbtn").onclick = async () => { if (wallet.addr) location.hash = "#/u/" + wallet.addr; else connect(); };
 const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const gasOf = f => CFG.gas[f] || 20000000;
+const feeOf = f => Math.ceil(gasOf(f) * CFG.gasPrice);
 function gnokeyCmd(tx) {
   return `gnokey maketx call -pkgpath ${CFG.realm} -func ${tx.func} \\\n` + tx.args.map(a => `  -args ${shq(a)} \\\n`).join("") +
     (tx.send ? `  -send ${tx.send} \\\n` : "") +
-    `  -gas-fee 1000000ugnot -gas-wanted 50000000 -broadcast -chainid ${CFG.chain} -remote ${CFG.rpc} YOUR_KEY`;
+    `  -gas-fee ${feeOf(tx.func)}ugnot -gas-wanted ${gasOf(tx.func)} -broadcast -chainid ${CFG.chain} -remote ${CFG.rpc} YOUR_KEY`;
 }
 function openModal(m, b, onClose) {
   const prev = document.activeElement; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
@@ -1109,12 +1118,28 @@ function askDialog(title, label, value, opts = {}) {
     b.append(lab, inp, cnt, act); openModal(m, b, () => done(null));
   });
 }
+async function rpcHeight() {
+  const r = await fetch(CFG.rpc + "/status", { signal: AbortSignal.timeout(CFG.timeoutMs) });
+  return +(await r.json()).result.sync_info.latest_block_height;
+}
+async function afterTx(h) {
+  const t0 = Date.now(), refresh = () => { cache.clear(); route(); };
+  if (!h) { [3000, 10000, 25000, 45000].forEach(d => setTimeout(refresh, d)); return; }
+  let shown = false;
+  while (Date.now() - t0 < 90000) {
+    try { if (await rpcHeight() >= h) return refresh(); } catch (e) {}
+    if (!shown && Date.now() - t0 > 4000) { toast(tr("syncing"), 6000); shown = true; }
+    await new Promise(ok => setTimeout(ok, 2000));
+  }
+  refresh();
+}
 function txDialog(tx, extra) {
   return new Promise(res => {
     const m = el("div","modal"), b = el("div","box"); m.append(b); m.onclick = e => { if (e.target === m) close(); };
     const close = () => { closeModal(m); res(false); };
     b.append(el("h3","",tx.title));
     const info = el("div","meta"); info.append(el("span","",`${CFG.realm}.${tx.func}`), el("span","", tx.send ? tr("cost", { n: fmtN(parseInt(tx.send)) }) : tr("free"))); b.append(info);
+    b.append(el("div","meta", tr("netCost", { g: fmtN(feeOf(tx.func)), d: CFG.deposit[tx.func] || "?" })));
     if (extra) b.append(extra);
     const act = el("div","kv"); act.style.marginTop = "14px";
     const ad = el("button","btn pri", hasAdena() ? tr("signAdena") : tr("adenaMissing")); ad.disabled = !hasAdena();
@@ -1122,10 +1147,11 @@ function txDialog(tx, extra) {
       ad.disabled = true; ad.textContent = tr("waiting");
       try {
         if (!wallet.addr && !(await connect())) throw new Error(tr("notConnected"));
-        const r = await adena.DoContract({ messages: [{ type: "/vm.m_call", value: { caller: wallet.addr, send: tx.send || "", pkg_path: CFG.realm, func: tx.func, args: tx.args } }], gasFee: 1000000, gasWanted: 50000000 });
+        const r = await adena.DoContract({ messages: [{ type: "/vm.m_call", value: { caller: wallet.addr, send: tx.send || "", pkg_path: CFG.realm, func: tx.func, args: tx.args } }], gasFee: feeOf(tx.func), gasWanted: gasOf(tx.func) });
         if (r && (r.status === "failure" || (r.code && r.code !== 0 && r.status !== "success"))) throw new Error([r.type, r.message, JSON.stringify(r.data || {})].join(" "));
-        closeModal(m); res(true); toast(tr("txSent"));
-        cache.clear(); setTimeout(route, 2500);
+        closeModal(m); res(true);
+        const h = +((r && r.data && (r.data.height || (r.data.result && r.data.result.height))) || 0);
+        toast(h ? tr("confirmed", { h }) : tr("txSent")); afterTx(h);
       } catch (e) { ad.disabled = false; ad.textContent = tr("signAdena"); toast(tr("failed", { m: errText(e) }), 6000); }
     };
     const cp = el("button","btn",tr("copyCmd"));
@@ -1151,7 +1177,18 @@ const app = $("#app");
 const view = n => { app.replaceChildren(n); window.scrollTo(0, 0); };
 const markCurrent = f => f.querySelectorAll(".chip.on,.tabs a.on").forEach(a => a.setAttribute("aria-current","true"));
 const loading = () => { const d = el("div","spin"); view(d); };
-const fail = e => { view(el("div","err",tr("loadErr", { m: e.message || e }))); };
+function gnowebHref() {
+  const h = location.hash.replace(/^#\/?/, "");
+  return CFG.gnoweb + REALM_URL + (h && h !== "new" ? ":" + h.replace(/^(t\/\d+)\/r\/\d+/, "$1") : "");
+}
+const fail = e => {
+  const d = el("div","err"), m = e && e.name === "TimeoutError" ? "timeout" : (e.message || e);
+  d.append(el("p","",tr("loadErr", { m })));
+  const act = el("div","kv"); act.style.justifyContent = "center";
+  const rb = el("button","btn pri",tr("retry")); rb.onclick = () => { cache.clear(); route(); };
+  const gw = el("a","btn",tr("openGnoweb")); gw.href = gnowebHref(); gw.target = "_blank"; gw.rel = "noopener";
+  act.append(rb, gw); d.append(act); view(d);
+};
 const href = (path, q) => { const s = new URLSearchParams(Object.entries(q || {}).filter(([, v]) => v)).toString(); return "#/" + path + (s ? "?" + s : ""); };
 
 function pager(page, pages, mk) {

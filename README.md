@@ -1,10 +1,10 @@
 # Thoughtcrime
 
-**An autonomous, censorship-resistant discussion forum that lives entirely on-chain on [Gno.land](https://gno.land).**
+**A discussion forum with no application server: posts live in Gno.land realms, the app has no way to edit or delete them, and its logic can be upgraded only behind a public 72-hour timelock.**
 
 > *Decentralized discussion beyond centralized control.*
 
-No backend, no database, no server, no domain. Threads, replies, votes, tips, nicknames and tags are stored in Gno realms; the forum is readable by anyone through GnoWeb (no wallet, no tokens) and writable by anyone with a signed transaction. Nobody, including the deployer, can delete or edit a post.
+Threads, replies, votes, tips, nicknames and tags are stored in Gno realms. Anyone can read the forum in GnoWeb or in the web app without a wallet or tokens. Anyone with a Gno.land address can write with a signed transaction. The project runs no backend or database of its own.
 
 | | |
 |---|---|
@@ -21,18 +21,24 @@ Built for the **Gnome Tavern** hackathon (DoraHacks, 2026).
 
 ### In short
 
-Thoughtcrime is a public forum with no operator. Anyone can read it in a browser without a wallet; anyone with a Gno.land address can post, reply, vote and tip. Posts are permanent: the storage realm has no delete or edit functions, and its code cannot change. The forum logic can still be upgraded, because data and logic live in separate realms, and every switch is announced 72 hours in advance. A zero-dependency web app in 9 languages sits on top, and the forum is just as usable straight from GnoWeb.
+Thoughtcrime is a public forum that nobody has to keep running. Anyone can read it in a browser without a wallet; anyone with a Gno.land address can post, reply, vote and tip. The storage realm has no edit or delete function, and its code cannot change. The forum logic can still be upgraded, because data and logic live in separate realms, and every switch is announced 72 hours in advance. A single-file web app in 9 languages sits on top, and the same data is just as usable straight from GnoWeb.
+
+## Try it in 60 seconds
+
+1. **Read, with no wallet:** open the [welcome thread in the web app](https://thinkhood.github.io/thoughtcrime/#/t/3), then [the same thread in GnoWeb](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1:t/3). Both read the same realm.
+2. **Write:** install [Adena](https://adena.app), get free testnet GNOT from the [faucet](https://faucet.gno.land), open the [web app](https://thinkhood.github.io/thoughtcrime/) and click **New thread**. The dialog shows the full cost before you sign. After signing, the app shows the block number and refreshes once the public RPC node has caught up.
+3. **Check the chain:** [`storage`](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/storage) shows which logic realm may write and any pending change. [TESTING.md](TESTING.md) lists real transactions from two accounts, with hashes and balance checks.
 
 ---
 
 ## Why
 
-Forums die in two ways: the operator stops paying for servers, or the operator (or someone pressuring them) decides what may be said. Thoughtcrime removes the operator:
+Forums die in two ways: the operator stops paying for servers, or the operator (or someone pressuring them) decides what may be said. Thoughtcrime takes away what an operator usually controls:
 
-- **Nothing to host.** Data and logic are Gno realms; GnoWeb renders them via `Render()`.
-- **Nothing to censor with.** The storage realm has *no* delete, edit, ban or pause functions, and its code is immutable.
-- **Nothing to administer.** Fees are collected and forwarded automatically by the realm's banker. The owner can only make rare, bounded, publicly announced changes.
-- **Pays for itself.** Small posting fees discourage spam and go straight to a fee recipient, without any payment processor.
+- **No server to keep paying for.** Data and logic are Gno realms, and GnoWeb renders them via `Render()`. The web app is one static file that any static host can serve.
+- **No app-level removal.** The storage realm has no delete, edit, ban or pause function, and its code is immutable.
+- **No daily administration.** The realm's banker collects and forwards fees automatically. The config owner can make only bounded changes, and switching the logic is delayed and public (see [Trust model](#trust-model-and-limitations)).
+- **Built-in fees and tips.** Small posting fees add friction for spam and go to a fee recipient in the same transaction, with no payment processor.
 
 ## Features
 
@@ -47,14 +53,16 @@ Forums die in two ways: the operator stops paying for servers, or the operator (
 
 ### Static frontend ([`index.html`](index.html))
 
-A zero-dependency, zero-build single HTML file that talks directly to the chain RPC:
+A single HTML file with no build step and no framework, talking directly to the chain RPC:
 
 - Reads only through the JSON API (never by parsing `Render()` text, which malicious posts could spoof).
 - Writes through the **Adena** wallet, or shows a ready-to-paste `gnokey` command for every action.
+- Shows the full cost before signing (forum fee, gas and storage deposit), with gas limits measured on the chain. After a transaction it waits until the RPC node reaches the transaction's block, then refreshes.
+- If the RPC is unreachable, it says so and offers a retry and the same page in GnoWeb.
 - **9 languages** (EN, PL, KO, DE, FR, JA, ZH, ES, PT), light and dark themes, mobile layout, keyboard and screen-reader accessibility.
-- Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. **Privacy-first:** nothing from third-party hosts loads until the reader clicks "Load" or allow-lists the host.
+- Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. External media are opt-in: nothing from third-party hosts loads until the reader clicks "Load" or allow-lists the host. Media are linked, not stored on-chain.
 - Deep links to replies, a "new replies" banner, remembered tag and sort.
-- Covered by a Playwright test suite with a mocked RPC (21 checks, no network or wallet needed).
+- Covered by 24 Playwright scenarios with a mocked RPC (no network or wallet needed).
 
 ## Architecture: data separated from logic
 
@@ -98,11 +106,9 @@ This was chosen over a generic version manager because it keeps the trust model 
 - Lazy timelock: a pending writer becomes active automatically on first use after its time, with no keeper or cron.
 - `Render()` routes (`tag/<tag>`, `t/<id>`, `u/<addr>`, `search?q=`) with escaping of user-controlled titles and nicknames.
 
-## Try it
+## Use it from the command line
 
-**Read:** open https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1 in a browser.
-
-**Write with the web app:** open https://thinkhood.github.io/thoughtcrime/, connect [Adena](https://adena.app) on testnet onyx-1 (free tokens from the [faucet](https://faucet.gno.land)) and post. To run it locally: `python3 -m http.server` in the repository root, then open http://localhost:8000.
+To run the web app locally: `python3 -m http.server` in the repository root, then open http://localhost:8000.
 
 **Write with gnokey** (v1.7.1+ required; older versions fail with `non-canonical encoding of std.Tx`):
 
@@ -112,11 +118,11 @@ P=gno.land/r/nym-thoughtcrime001/tc/v1
 
 gnokey maketx call -pkgpath $P -func CreateThread \
   -args "Hello" -args "First post in **markdown**" -args "gno,test" \
-  -send 100000ugnot -gas-fee 1000000ugnot -gas-wanted 50000000 \
+  -send 100000ugnot -gas-fee 60000ugnot -gas-wanted 30000000 \
   -broadcast -chainid onyx-1 -remote $R mykey
 
 gnokey maketx call -pkgpath $P -func Reply -args 1 -args 0 -args "A reply" \
-  -send 10000ugnot -gas-fee 1000000ugnot -gas-wanted 50000000 \
+  -send 10000ugnot -gas-fee 30000ugnot -gas-wanted 15000000 \
   -broadcast -chainid onyx-1 -remote $R mykey
 ```
 
@@ -140,30 +146,56 @@ Read: `Render(path)`, `ThreadsJSON(tag, sort, page)`, `ThreadJSON(id, sort, page
 
 Limits: body 4096 B, title 120 B, nickname 24 chars, bio 512 B, 5 tags × 24 chars. Authors cannot vote for or tip themselves.
 
+### What it costs (measured on onyx-1)
+
+| Action | Forum fee | Gas offered | Storage deposit |
+|---|---:|---:|---:|
+| New thread | 0.1 GNOT | 0.06 GNOT | ≈ 1.06 GNOT, plus ≈ 0.8 GNOT for each tag never used before |
+| Reply | 0.01 GNOT | 0.03 GNOT | ≈ 0.2–0.35 GNOT |
+| Vote | — | 0.03 GNOT | ≈ 0.1–0.25 GNOT for a first vote, 0 when changing it |
+| Tip | 1% of the amount | 0.026 GNOT | 0 |
+
+The storage deposit is the chain's charge for the state a transaction adds (100 ugnot per byte on onyx-1). Details and transaction hashes are in [TESTING.md](TESTING.md).
+
+## Trust model and limitations
+
+- **Config owner.** The key that deployed the realms (`g1x5m2…9lm3r`) owns `config`. It can change fees within limits fixed in code and schedule a new writer. The same address is currently the `FeeRecipient`.
+- **Writer switch.** A new logic realm becomes the writer only 72 hours after it is scheduled. The switch emits an event and is shown on the [storage page](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/storage). The writer passes the author's address to storage, so a malicious future writer could post or vote in someone else's name. The delay exists so users can read the new code first. The current `v1` always uses the real signer.
+- **No edit or delete.** Posts cannot be removed through the forum, not even by the owner. That is a property of this code, not a guarantee about the chain: posts depend on the Gno.land network, and testnets can be reset.
+- **Public by design.** Posts, addresses, votes and tips are public. The RPC endpoint, GitHub Pages and media hosts can see requests made to them.
+- **Availability.** The web app depends on a reachable RPC endpoint (configurable in the footer). GnoWeb works without the app.
+- **Costs.** The storage deposit is the largest cost of posting (see above). Reducing it needs a new storage version, planned for mainnet.
+
 ## Development
 
 ```sh
 # unit tests (GNOROOT pointing at a gno checkout)
 for d in config storage v1; do (cd $d && gno test .); done
 
-# frontend tests (Chromium + mocked RPC)
+# frontend tests (Chromium + mocked RPC, 24 scenarios)
 cd frontend/test && npm install && npx playwright install chromium && npm test
 
 # deploy all three realms under your namespace (rewrites paths, runs lint + tests, then addpkg)
 bash deploy.sh <key> gno.land/r/<namespace>/<subpath> [v1] [all|logic]
 ```
 
+Live results on onyx-1 (two accounts, fees, tips, rejected calls) are in [TESTING.md](TESTING.md).
+
 Sources use the canonical paths `gno.land/r/thoughtcrime/{config,storage,v1}`. `deploy.sh` rewrites module paths, package names and imports for the target namespace in a temporary directory.
 
 ## Status and roadmap
 
-Done: data/logic split with timelocked upgrades, threads, replies, tags, votes, tips, profiles, search, GnoWeb UI, JSON API, multilingual static frontend, deployment on testnet.
+Done:
+- data/logic split with timelocked upgrades;
+- threads, replies, tags, votes, tips, profiles, search;
+- GnoWeb UI and JSON API, multilingual web app;
+- deployment on testnet, with costs measured and a live test from two accounts.
 
 Next:
-1. Measure real write costs (gas and storage deposit) and run a security review.
-2. Move `FeeRecipient` into `config` in `v2`.
-3. Publish the frontend on IPFS and Arweave.
-4. Request the `thoughtcrime` namespace from GovDAO for mainnet.
+1. Storage v2 with less per-object overhead (cheaper posts), deployed for mainnet.
+2. Move `FeeRecipient` into `config`.
+3. Request the `thoughtcrime` namespace from GovDAO for mainnet.
+4. Publish the web app on IPFS.
 5. Open questions: editing or deleting one's own posts, spam moderation without censorship, and continuity if the config owner key is lost.
 
 ## Credits

@@ -193,6 +193,38 @@ await t('new thread: no category, tags optional; CreateThread(title, body, tags)
   ok(cmd.includes('-func CreateThread'), cmd); eq((cmd.match(/-args /g) || []).length, 3, cmd);
   const args = [...cmd.matchAll(/-args (.*?) \\\n/g)].map(m => m[1]); eq(JSON.stringify(args), JSON.stringify(["'My title'", "'Body'", "''"]), cmd);
 });
+await t('tx dialog: tight gas and full cost shown; gnokey command matches', async () => {
+  const p = await newPage(); await p.goto(BASE + '#/new'); await p.waitForSelector('button.btn.pri');
+  await p.locator('#app input.f').first().fill('T'); await p.locator('#nbody').fill('B');
+  await p.locator('#app button.btn.pri').click(); await p.waitForSelector('.modal pre');
+  const cmd = await p.locator('.modal pre').innerText(), box = await p.locator('.modal').innerText();
+  ok(cmd.includes('-gas-fee 60000ugnot -gas-wanted 30000000'), cmd);
+  ok(box.includes('Forum fee: 0.1 GNOT') && box.includes('gas up to 0.06 GNOT') && box.includes('storage deposit'), box);
+});
+await t('Adena tx: gas passed to wallet, view refreshes once the RPC node reaches the tx block', async () => {
+  let height = 40, qevals = 0;
+  const p = await newPage({}, () => { window.__calls = []; window.adena = {
+    AddEstablish: async () => ({}), AddNetwork: async () => ({}), SwitchNetwork: async () => ({}),
+    GetAccount: async () => ({ data: { address: 'g1' + 'q'.repeat(38) + 'ab' } }),
+    DoContract: async a => { window.__calls.push(a); return { code: 0, status: 'success', data: { hash: 'h', height: '42' } }; } }; });
+  await p.context().route('**/status', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    body: JSON.stringify({ result: { sync_info: { latest_block_height: String(height++) } } }) }));
+  p.on('request', q => { if (q.url().includes('abci_query')) qevals++; });
+  await p.goto(BASE + '#/t/1'); await p.waitForSelector('.post.op');
+  await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal');
+  await p.locator('.modal button.btn.pri').click(); await p.waitForSelector('.toast');
+  ok((await p.locator('.toast').innerText()).includes('block 42'));
+  const call = (await p.evaluate(() => window.__calls))[0]; eq([call.gasFee, call.gasWanted, call.messages[0].value.func], [30000, 15000000, 'Vote']);
+  const before = qevals; await p.waitForTimeout(5000);
+  ok(height > 42 && qevals > before, `height ${height}, qevals ${before}->${qevals}`);
+});
+await t('RPC down: error offers retry and the same page in GnoWeb', async () => {
+  const p = await newPage(); let down = true;
+  await p.context().unroute('**/abci_query**'); await p.context().route('**/abci_query**', r => down ? r.abort() : mockRpc(r));
+  await p.goto(BASE + '#/t/1'); await p.waitForSelector('.err button');
+  eq(await p.locator('.err a.btn').getAttribute('href'), 'https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1:t/1');
+  down = false; await p.locator('.err button').click(); await p.waitForSelector('.post.op');
+});
 await t('thread not found / search / user pages', async () => {
   const p = await newPage(); await p.goto(BASE + '#/t/99'); await p.waitForSelector('.empty'); ok((await p.locator('.empty').innerText()).includes('not found'));
   await p.goto(BASE + '#/search?q=second'); await p.waitForSelector('.row'); eq(await p.locator('.row').count(), 1);
