@@ -21,7 +21,13 @@ Built for the **Gnome Tavern** hackathon (DoraHacks, 2026).
 
 ### In short
 
-Thoughtcrime is a public forum that nobody has to keep running. Anyone can read it in a browser without a wallet; anyone with a Gno.land address can post, reply, vote and tip. The storage realm has no edit or delete function, and its code cannot change. The forum logic can still be upgraded, because data and logic live in separate realms, and every switch is announced 72 hours in advance. A single-file web app in 9 languages sits on top, and the same data is just as usable straight from GnoWeb.
+Thoughtcrime is a forum where the site owner does not control the discussion.
+
+Posts are written to the Gno.land blockchain, not to an operator's database. There is no delete button: neither an admin nor the author can remove a post. No hidden ranking, no shadow bans. Threads are sorted openly, by newest or by votes, and the code is public.
+
+Anyone can read without a wallet or an account. You post from a pseudonymous blockchain address. Every post is a transaction with a small fee, so spam is limited by cost instead of by moderators.
+
+The same data is visible in this app, in GnoWeb and in any other client. The rules can change only one way: a new logic version, announced publicly 72 hours before it takes effect.
 
 ## Try it in 60 seconds
 
