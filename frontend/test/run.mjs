@@ -94,7 +94,7 @@ await t('thread: hostile body cannot hide replies; pagination', async () => {
   await p.getByText('Next →').click(); await p.waitForSelector('#r11'); eq(await p.locator('article.post:not(.op)').count(), 2);
 });
 await t('deep link to a reply on page 2 scrolls to it', async () => {
-  const p = await newPage(); await p.goto(BASE + '#/t/1/r/11'); await p.waitForSelector('#r11.flash');
+  const p = await newPage(); await p.goto(BASE + '#/t/1/r/11'); await p.waitForSelector('#r11.flash'); await p.waitForLoadState('load');
   ok(await p.evaluate(() => { const r = document.querySelector('#r11').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'not in viewport');
 });
 await t('copy link builds #/t/<id>/r/<rid>', async () => {
@@ -107,16 +107,22 @@ await t('persist last tag and sort across reloads', async () => {
   eq(await p.locator('.chip.on').innerText(), '#culture'); eq(await p.locator('.chip').count(), 4);
   eq(await p.locator('.tabs a.on').innerText(), 'Top');
 });
-await t('external media is gated; load button / always-allow work', async () => {
-  const p = await newPage(); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3');
+await t('with autoload off, external media is gated; load button / always-allow work', async () => {
+  const p = await newPage({}, () => localStorage.setItem('tc.autoload', '0')); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3');
   eq(await p.locator('#r3 [data-gate]').count(), 2); eq(await p.locator('#r3 img').count(), 0);
   await p.locator('#r3 [data-gate="image"] .btn.pri').click(); await p.waitForSelector('#r3 img');
   await p.locator('#r3 [data-gate="audio"] button:not(.pri)').click(); await p.waitForSelector('#r3 .vp.aud');
   eq(await p.evaluate(() => JSON.parse(localStorage.getItem('tc.hosts'))), ['media.test']);
   await p.reload(); await p.waitForSelector('#r3 img'); eq(await p.locator('#r3 [data-gate]').count(), 0);
 });
-await t('autoload checkbox loads media without asking', async () => {
-  const p = await newPage({}, () => localStorage.setItem('tc.autoload', '1')); await p.goto(BASE + '#/t/1'); await p.waitForSelector('.post.op .vp');
+await t('media load by default without asking', async () => {
+  const p = await newPage(); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3 img'); await p.waitForSelector('.post.op .vp');
+  eq(await p.locator('[data-gate]').count(), 0); ok(await p.evaluate(() => document.querySelector('#autoload').checked), 'checkbox on');
+});
+await t('YouTube links embed with referrer and start time', async () => {
+  const p = await newPage(); await p.goto(BASE); await p.waitForSelector('.row');
+  const r = await p.evaluate(() => { const f = mdEl('https://youtu.be/dQw4w9WgXcQ?t=1m30s').querySelector('iframe'); return [f.src, f.referrerPolicy, document.querySelector('meta[name=referrer]').content]; });
+  eq(r, ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&start=90', 'strict-origin-when-cross-origin', 'strict-origin-when-cross-origin']);
 });
 await t('video player: play, pause, seek, keyboard', async () => {
   const p = await newPage({}, () => localStorage.setItem('tc.autoload', '1')); await p.goto(BASE + '#/t/1'); await p.waitForSelector('.vp video');
@@ -158,7 +164,7 @@ await t('new replies banner appears via polling', async () => {
 });
 await t('mobile: no horizontal overflow, search reachable', async () => {
   const p = await newPage({ viewport: { width: 390, height: 800 }, hasTouch: true }); await p.goto(BASE); await p.waitForSelector('.row');
-  if (SHOTS) { await p.screenshot({ path: SHOTS + '/m-list.png' }); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3 [data-gate]'); await p.screenshot({ path: SHOTS + '/m-thread.png' }); await p.goto(BASE); await p.waitForSelector('.row'); }
+  if (SHOTS) { await p.screenshot({ path: SHOTS + '/m-list.png' }); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3 img'); await p.screenshot({ path: SHOTS + '/m-thread.png' }); await p.goto(BASE); await p.waitForSelector('.row'); }
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'overflow'); ok(await p.locator('#sq').isVisible(), 'search hidden');
 });
 await t('a11y: skip link focuses main, active tab/chip have aria-current, toast is a live region', async () => {

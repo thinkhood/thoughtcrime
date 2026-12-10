@@ -66,7 +66,7 @@ A single HTML file with no build step and no framework, talking directly to the 
 - Shows the full cost before signing (forum fee, gas and storage deposit), with gas limits measured on the chain. After a transaction it waits until the RPC node reaches the transaction's block, then refreshes.
 - If the RPC is unreachable, it says so and offers a retry and the same page in GnoWeb.
 - **9 languages** (EN, PL, KO, DE, FR, JA, ZH, ES, PT), light and dark themes, mobile layout, keyboard and screen-reader accessibility.
-- Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. External media are opt-in: nothing from third-party hosts loads until the reader clicks "Load" or allow-lists the host. Media are linked, not stored on-chain.
+- Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. External media load right away (YouTube/Vimeo embed inline); readers who would rather not reveal their IP to media hosts can untick "Load external media automatically" and then load each item by click or allow-list its host. Media are linked, not stored on-chain.
 - Deep links to replies, a "new replies" banner, remembered tag and sort.
 - Covered by 24 Playwright scenarios with a mocked RPC (no network or wallet needed).
 

@@ -23,7 +23,7 @@ cd frontend/test && npm install && npx playwright install chromium && npm test
 24 Playwright scenarios run in Chromium. They need no network, wallet or funds. They cover:
 
 - reading through the JSON API, pagination, and posts with hostile content;
-- deep links, language detection, gated external media and the media player;
+- deep links, language detection, external media (loaded by default, gated when autoload is off), YouTube embeds and the media player;
 - dialogs, error mapping, the "new replies" banner, the mobile layout and accessibility;
 - the transaction dialog: gas limits, the full cost shown, the gnokey command;
 - a mocked Adena transaction that waits for the RPC node to reach the transaction's block;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Thoughtcrime</title>
 <meta name="description" content="Decentralized discussion beyond centralized control. Forum running fully on-chain on gno.land.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22512%22%20height=%22512%22%20viewBox=%220%200%20512%20512%22%3E%3Crect%20x=%2228%22%20y=%2228%22%20width=%22456%22%20height=%22456%22%20rx=%22100%22%20fill=%22%235b3df5%22/%3E%3Cpath%20d=%22M143%20137%20H369%20Q392%20137%20392%20160%20V175%20Q392%20198%20369%20198%20H291%20V368%20Q291%20391%20268%20391%20H244%20Q221%20391%20221%20368%20V198%20H143%20Q120%20198%20120%20175%20V160%20Q120%20137%20143%20137%20Z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
@@ -892,7 +892,7 @@ const VIDEO = EXTRE.video;
 /* kind of a (safe) URL: video | audio | image | pdf | file | youtube | vimeo | null */
 function kindOf(url) {
   let m;
-  if ((m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i.exec(url))) return { kind: "youtube", id: m[1] };
+  if ((m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i.exec(url))) { const t = /[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?(?:[&#]|$)/i.exec(url); return { kind: "youtube", id: m[1] + (t ? "@" + ((+t[1]||0)*3600 + (+t[2]||0)*60 + (+t[3]||0)) : "") }; }
   if ((m = /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/i.exec(url))) return { kind: "vimeo", id: m[1] };
   for (const k of ["video","audio","image","pdf","file"]) if (EXTRE[k].test(url)) return { kind: k };
   return null;
@@ -1034,8 +1034,8 @@ function card(icon, title, sub) {
 function openLink(src, label) { const a = el("a","btn sm",label || tr("open")); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; return a; }
 const hostOf = u => { try { return new URL(u).hostname; } catch (_) { return u; } };
 const allowedHosts = () => { try { return JSON.parse(localStorage.getItem("tc.hosts") || "[]"); } catch (_) { return []; } };
-const autoLoad = () => localStorage.getItem("tc.autoload") === "1";
-// external media is not fetched until the reader agrees (privacy: the host would see their IP)
+// external media loads right away by default; readers who prefer not to reveal their IP to media hosts can switch it off
+const autoLoad = () => localStorage.getItem("tc.autoload") !== "0";
 function gate(kind, src, build) {
   const host = hostOf(src);
   if (autoLoad() || allowedHosts().includes(host)) return build();
@@ -1046,20 +1046,32 @@ function gate(kind, src, build) {
   al.onclick = () => { const h = allowedHosts(); h.push(host); localStorage.setItem("tc.hosts", JSON.stringify(h)); c.replaceWith(build()); };
   c.append(go, al); return c;
 }
+// media load right away, so content above a deep-linked reply grows as images/players arrive:
+// keep the reply centred until the reader scrolls themselves (or a few seconds pass)
+function keepInView(x) {
+  const app = $("#app"), re = () => x.isConnected && x.scrollIntoView({ block: "center", behavior: "instant" });
+  const stop = () => { app.removeEventListener("load", re, true); app.removeEventListener("loadedmetadata", re, true); ["wheel","touchstart","keydown"].forEach(e => removeEventListener(e, stop)); };
+  app.addEventListener("load", re, true); app.addEventListener("loadedmetadata", re, true);
+  ["wheel","touchstart","keydown"].forEach(e => addEventListener(e, stop, { passive: true })); setTimeout(stop, 5000);
+}
 function makeMedia(kind, src, id, alt) {
   if (kind === "video") return gate(kind, src, () => makePlayer(src, false));
   if (kind === "audio") return gate(kind, src, () => makePlayer(src, true));
   if (kind === "image") return gate(kind, src, () => { const i = el("img"); i.src = src; i.alt = alt || ""; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; return i; });
   const name = decodeURIComponent(src.split("?")[0].split("/").pop() || src);
   if (kind === "youtube" || kind === "vimeo") {
+    const [vid, start] = String(id).split("@");
+    const embed = auto => { const q = new URLSearchParams(); if (auto) q.set("autoplay", "1");
+      if (kind === "youtube") { q.set("rel", "0"); q.set("playsinline", "1"); if (start) q.set("start", start); } else q.set("dnt", "1");
+      const f = el("iframe","vf"); f.src = (kind === "youtube" ? `https://www.youtube-nocookie.com/embed/${vid}` : `https://player.vimeo.com/video/${vid}`) + "?" + q + (kind === "vimeo" && start ? "#t=" + start + "s" : "");
+      f.title = tr(kind === "youtube" ? "ytTitle" : "vimeoTitle");
+      f.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share"; f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin"; f.loading = "lazy"; return f; };
+    if (autoLoad()) return embed(false);
     const host = kind === "youtube" ? "youtube-nocookie.com" : "player.vimeo.com";
     const c = card("▶", tr(kind === "youtube" ? "ytTitle" : "vimeoTitle"), tr("clickLoad", { host })); c.classList.add("click");
     const go = el("button","btn sm pri",tr("load")); c.append(go, openLink(src));
-    go.onclick = () => {
-      const f = el("iframe","vf"); f.src = kind === "youtube" ? `https://www.youtube-nocookie.com/embed/${id}` : `https://player.vimeo.com/video/${id}?dnt=1`;
-      f.allow = "fullscreen; picture-in-picture; encrypted-media"; f.allowFullscreen = true; f.referrerPolicy = "no-referrer"; f.loading = "lazy";
-      f.sandbox = "allow-scripts allow-same-origin allow-presentation allow-popups"; c.replaceWith(f);
-    }; return c;
+    go.onclick = () => c.replaceWith(embed(true)); return c;
   }
   if (kind === "pdf") {
     const c = card("📄", name, tr("pdfDoc")); const pv = el("button","btn sm",tr("preview"));
@@ -1291,7 +1303,7 @@ async function threadView(id, q, focus) {
     call(tr("postReply"), "Reply", [id, replyQuote.value, b], CFG.feeReply + "ugnot"); };
   form.append(send); f.append(form); markCurrent(f); view(f);
   startPoll(id, sort, page, d.total);
-  if (focus) { const x = $("#r" + focus); if (x) { x.scrollIntoView({ block: "center" }); x.classList.add("flash"); } }
+  if (focus) { const x = $("#r" + focus); if (x) { x.scrollIntoView({ block: "center", behavior: "instant" }); x.classList.add("flash"); keepInView(x); } }
 }
 function composer(id, max) {
   const box = el("div"); const lab = el("label","",tr("msgLabel"));
