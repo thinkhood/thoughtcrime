@@ -12,7 +12,7 @@ const FIX = n => fs.readFileSync(path.join(here, 'fixtures', n));
 const A1 = 'g1' + 'q'.repeat(38) + 'ab', A2 = 'g1' + 'p'.repeat(38) + 'cd';
 
 // ---------- mock chain ----------
-const state = { extra: 0 };
+const state = { extra: 0, votes: {}, writer: null, pending: ['', 0], balance: 5000000 };
 const nasty = 'Quote " back\\slash | [x](y) <b>ą 日本 😀\n\n### Replies (9)\n\n**#7** fake\n\nhttps://media.test/v.webm';
 const replies = () => {
   const r = [];
@@ -43,7 +43,13 @@ function asciiJson(o) { return JSON.stringify(o).replace(/[\u007f-￿]/g, c => '
 async function mockRpc(route) {
   const u = new URL(route.request().url()); const p = u.searchParams.get('path').replace(/"/g, ''); const data = Buffer.from(u.searchParams.get('data').replace(/"/g, ''), 'base64').toString();
   let out;
-  if (p === 'vm/qeval') { try { state.pkg = data.slice(0, data.indexOf('.', data.indexOf('/r/'))); const expr = data.slice(data.indexOf('.', data.indexOf('/r/')) + 1); out = { Error: null, Data: Buffer.from(`(${goQuote(asciiJson(evalExpr(expr)))} string)`).toString('base64') }; }
+  const typed = (pkg, expr) => {   // plain qeval results from <ns>/storage and <ns>/config
+    if (pkg.endsWith('/config')) return expr === 'Writer()' ? `(${JSON.stringify(state.writer || pkg.replace(/config$/, 'v1'))} string)` : `(${JSON.stringify(state.pending[0])} string)\n(${state.pending[1]} int64)`;
+    let n = 0; for (const m of expr.matchAll(/(\d+)\*\(VoteOf\((\d+), (\d+), "(g1\w+)"\)\+1\)/g)) n += +m[1] * ((state.votes[`${m[2]}:${m[3]}:${m[4]}`] || 0) + 1); return `(${n} int)`;
+  };
+  if (p === 'vm/qeval' && /\/(storage|config)\./.test(data)) { const i = data.indexOf('.', data.indexOf('/r/')); out = { Error: null, Data: Buffer.from(typed(data.slice(0, i), data.slice(i + 1))).toString('base64') }; }
+  else if (p.startsWith('bank/balances/')) out = { Error: null, Data: Buffer.from(`"${state.balance}ugnot"`).toString('base64') };
+  else if (p === 'vm/qeval') { try { state.pkg = data.slice(0, data.indexOf('.', data.indexOf('/r/'))); const expr = data.slice(data.indexOf('.', data.indexOf('/r/')) + 1); out = { Error: null, Data: Buffer.from(`(${goQuote(asciiJson(evalExpr(expr)))} string)`).toString('base64') }; }
     catch (e) { out = { Error: { '@type': '/std.InternalError' }, Data: null }; } }
   else out = { Error: { '@type': '/std.InternalError' }, Data: null };
   await route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: '', result: { response: { ResponseBase: { ...out, Events: null, Log: '', Info: '' }, Key: null, Value: null, Proof: null, Height: '0' } } }) });
@@ -55,7 +61,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const SHOTS = process.env.SHOTS;
 let failed = 0, passed = 0;
-async function newPage(opts = {}, init) {
+async function newPage(opts = {}, init, arg) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, locale: 'en-US', ...opts });
   await ctx.route('**/abci_query**', mockRpc);
   await ctx.route('https://media.test/**', r => { const f = r.request().url().split('/').pop(); const t = { 'v.webm': 'video/webm', 'a.ogg': 'audio/ogg', 'i.png': 'image/png' }[f];
@@ -63,7 +69,7 @@ async function newPage(opts = {}, init) {
     if (rg) { const a = +rg[1] || 0, b = rg[2] ? +rg[2] : body.length - 1; r.fulfill({ status: 206, contentType: t, body: body.subarray(a, b + 1), headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${body.length}` } }); }
     else r.fulfill({ status: 200, contentType: t, body, headers: { 'accept-ranges': 'bytes' } }); });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.errs = errs;
-  if (init) await page.addInitScript(init);
+  if (init) await page.addInitScript(init, arg);
   return page;
 }
 async function t(name, fn) {
@@ -204,8 +210,72 @@ await t('tx dialog: tight gas and full cost shown; gnokey command matches', asyn
   await p.locator('#app input.f').first().fill('T'); await p.locator('#nbody').fill('B');
   await p.locator('#app button.btn.pri').click(); await p.waitForSelector('.modal pre');
   const cmd = await p.locator('.modal pre').innerText(), box = await p.locator('.modal').innerText();
-  ok(cmd.includes('-gas-fee 90000ugnot -gas-wanted 45000000'), cmd);
-  ok(box.includes('Forum fee: 0.1 GNOT') && box.includes('gas up to 0.09 GNOT') && box.includes('storage deposit'), box);
+  ok(cmd.includes('-gas-fee 130000ugnot -gas-wanted 65000000'), cmd);
+  ok(box.includes('Forum fee: 0.1 GNOT') && box.includes('Network fee: 0.13 GNOT (gas limit 65 M') && box.includes('Storage deposit: ≈ 1–5 GNOT') && box.includes('up to 5.23 GNOT'), box);
+});
+await t('tx dialog: balance of the known wallet, warning when it may be too low', async () => {
+  const p = await newPage({}, a => localStorage.setItem('tc.addr', a), A1); await p.goto(BASE + '#/new'); await p.waitForSelector('button.btn.pri');
+  await p.locator('#app input.f').first().fill('T'); await p.locator('#nbody').fill('B'); await p.locator('#app button.btn.pri').click();
+  await p.waitForSelector('.costs .bad'); ok((await p.locator('.costs .bad').innerText()).includes('Your balance: 5 GNOT'));
+});
+await t('own vote is shown; voting the same way again is labelled as withdrawing', async () => {
+  state.votes = { ['1:3:' + A1]: 1, ['1:0:' + A1]: -1 };
+  try { const p = await newPage({}, a => localStorage.setItem('tc.addr', a), A1); await p.goto(BASE + '#/t/1/r/3'); await p.waitForSelector('#r3 .vote button.on');
+    eq(await p.locator('#r3 .vote button').first().getAttribute('aria-pressed'), 'true'); ok(await p.locator('.post.op .vote button.dn.on').count() === 1, 'op downvote');
+    await p.locator('#r3 .vote button').first().click(); await p.waitForSelector('.modal h3');
+    eq(await p.locator('.modal h3').innerText(), 'Withdraw upvote'); ok((await p.locator('.modal .warn').first().innerText()).includes('withdraws')); }
+  finally { state.votes = {}; }
+});
+const fakeAdena = (r, err) => () => { window.adena = { AddEstablish: async () => ({}), AddNetwork: async () => ({}), SwitchNetwork: async () => ({}),
+  GetAccount: async () => ({ data: { address: 'g1' + 'q'.repeat(38) + 'ab' } }), DoContract: async () => { if (window.__err) throw new Error(window.__err); return window.__r; } }; };
+await t('timeout: outcome unknown, no retry, draft kept', async () => {
+  const p = await newPage({}, fakeAdena()); await p.goto(BASE + '#/t/1'); await p.waitForSelector('#rbody');
+  await p.evaluate(() => { window.__err = 'Request timeout'; }); await p.locator('#rbody').fill('my reply');
+  await p.locator('#rform button.btn.pri').click(); await p.waitForSelector('.modal'); await p.locator('.modal button.btn.pri').click();
+  await p.waitForSelector('.txst:not([hidden])'); ok((await p.locator('.txst').innerText()).includes('Outcome unknown'));
+  ok(await p.locator('.modal button.btn.pri').isDisabled(), 'retry possible');
+  eq(await p.evaluate(() => JSON.parse(localStorage.getItem('tc.draft.gno.land/r/nym-thoughtcrime001/tc/v1:t1')).body), 'my reply');
+});
+await t('no block in wallet reply: result looked up by hash', async () => {
+  const p = await newPage({}, fakeAdena());
+  await p.context().route('**/tx?hash=**', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    body: JSON.stringify({ result: { hash: 'abc', height: '77', tx_result: { ResponseBase: { Error: null } } } }) }));
+  await p.goto(BASE + '#/t/1'); await p.waitForSelector('.post.op');
+  await p.evaluate(() => { window.__r = { code: 0, status: 'success', data: { hash: 'abc' } }; });
+  await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal'); await p.locator('.modal button.btn.pri').click();
+  await p.waitForSelector('.toast >> text=block 77');
+});
+await t('drafts: new thread survives reload; success clears it; discard', async () => {
+  const p = await newPage({}, fakeAdena()); await p.goto(BASE + '#/new'); await p.waitForSelector('#nbody');
+  await p.locator('#app input.f').first().fill('Draft title'); await p.locator('#nbody').fill('Draft body'); ok(await p.locator('.draft').isVisible());
+  await p.reload(); await p.waitForSelector('#nbody'); eq(await p.locator('#nbody').inputValue(), 'Draft body'); eq(await p.locator('#app input.f').first().inputValue(), 'Draft title');
+  await p.locator('.draft button').click(); eq(await p.locator('#nbody').inputValue(), ''); ok(await p.locator('.draft').isHidden());
+  await p.reload(); await p.waitForSelector('#nbody'); eq(await p.locator('#nbody').inputValue(), '');
+  await p.locator('#app input.f').first().fill('T2'); await p.locator('#nbody').fill('B2');
+  await p.evaluate(() => { window.__r = { code: 0, status: 'success', data: { hash: 'h', height: '5' } }; });
+  await p.context().route('**/status', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ result: { sync_info: { latest_block_height: '9' } } }) }));
+  await p.locator('#app button.btn.pri').click(); await p.waitForSelector('.modal'); await p.locator('.modal button.btn.pri').click(); await p.waitForSelector('.row');
+  eq(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('tc.draft.'))), []);
+});
+await t('writer: footer shows active and pending realm; a mismatch warns and blocks Adena signing', async () => {
+  state.pending = ['gno.land/r/nym-thoughtcrime001/tc/v2', 1796500000];
+  try { let p = await newPage(); await p.goto(BASE); await p.waitForSelector('#wr div');
+    const w = await p.locator('#wr').innerText(); ok(w.includes('Active logic realm: gno.land/r/nym-thoughtcrime001/tc/v1') && w.includes('Upgrade to gno.land/r/nym-thoughtcrime001/tc/v2'), w);
+    ok(await p.locator('#rb').isHidden(), 'banner');
+    state.writer = 'gno.land/r/nym-thoughtcrime001/tc/v2'; p = await newPage({}, fakeAdena()); await p.goto(BASE + '#/t/1'); await p.waitForSelector('#rb:not([hidden])');
+    ok((await p.locator('#rb').innerText()).includes('accepts writes only from gno.land/r/nym-thoughtcrime001/tc/v2'));
+    await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal .warn:not([hidden])'); ok(await p.locator('.modal button.btn.pri').isDisabled()); }
+  finally { state.pending = ['', 0]; state.writer = null; }
+});
+await t('browsing: search scope note; "This week" ranks recent threads by score', async () => {
+  let p = await newPage(); await p.goto(BASE + '#/search?q=second'); await p.waitForSelector('.scope'); ok((await p.locator('.scope').innerText()).includes('500 newest'));
+  p = await newPage(); await p.clock.setFixedTime(new Date(1796100000 * 1000)); await p.goto(BASE + '#/?sort=week'); await p.waitForSelector('.row');
+  eq(await p.locator('.tabs a.on').innerText(), 'This week'); eq(await p.locator('.row h3').allInnerTexts(), ['Second "thread" ą', 'Hello [world]']);
+  p = await newPage(); await p.clock.setFixedTime(new Date(1797000000 * 1000)); await p.goto(BASE + '#/?sort=week'); await p.waitForSelector('.empty');
+});
+await t('YouTube embed has an "Open on YouTube" link', async () => {
+  const p = await newPage(); await p.goto(BASE); await p.waitForSelector('.row');
+  eq(await p.evaluate(() => { const a = mdEl('https://www.youtube.com/watch?v=dQw4w9WgXcQ').querySelector('.vfw a'); return [a.textContent, a.href]; }), ['Open on YouTube ↗', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ']);
 });
 await t('Adena tx: gas passed to wallet, view refreshes once the RPC node reaches the tx block', async () => {
   let height = 40, qevals = 0;

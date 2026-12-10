@@ -20,18 +20,19 @@ They cover:
 cd frontend/test && npm install && npx playwright install chromium && npm test
 ```
 
-24 Playwright scenarios run in Chromium. They need no network, wallet or funds. They cover:
+33 Playwright scenarios run in Chromium. They need no network, wallet or funds. They cover:
 
 - reading through the JSON API, pagination, and posts with hostile content;
 - deep links, language detection, external media (loaded by default, gated when autoload is off), YouTube embeds and the media player;
 - dialogs, error mapping, the "new replies" banner, the mobile layout and accessibility;
-- the transaction dialog: gas limits, the full cost shown, the gnokey command;
-- a mocked Adena transaction that waits for the RPC node to reach the transaction's block;
+- the transaction dialog: gas limits, the cost breakdown and balance, the gnokey command;
+- mocked Adena transactions: waiting for the RPC node to reach the block, looking the result up by hash, and the "outcome unknown" state after a timeout;
+- your own vote and the "withdraw" label, drafts, the active/pending writer realm and the mismatch warning, the "This week" ranking and the search scope note;
 - the screen shown when the RPC is down (retry button and GnoWeb link).
 
 ## 3. Live test on Onyx (onyx-1), 9 December 2026
 
-Realm: `gno.land/r/nym-thoughtcrime001/tc/v1`. Second user: `g1nfqy0c6ue96zhl97v7psa7ufyhmpmxh4gqd790` ("wanderer"). Every transaction used a gas price of 2 ugnot per 1000 gas, with a 30 M gas limit for threads and 12–15 M for other calls. Later seeding from three more accounts showed that a thread with several new tags needs about 33 M gas, so the web app now allows 45 M for `CreateThread`.
+Realm: `gno.land/r/nym-thoughtcrime001/tc/v1`. Second user: `g1nfqy0c6ue96zhl97v7psa7ufyhmpmxh4gqd790` ("wanderer"). Every transaction used a gas price of 2 ugnot per 1000 gas, with a 30 M gas limit for threads and 12–15 M for other calls. Later seeding from three more accounts showed that a thread with several new tags needs about 33 M gas, so the web app allowed 45 M for `CreateThread`. A later batch of threads needed up to about 52 M, so the limit is now 65 M.
 
 | Action | Block | Gas used | Storage added | Total cost | Tx hash |
 |---|---:|---:|---:|---:|---|

@@ -63,12 +63,16 @@ A single HTML file with no build step and no framework, talking directly to the 
 
 - Reads only through the JSON API (never by parsing `Render()` text, which malicious posts could spoof).
 - Writes through the **Adena** wallet, or shows a ready-to-paste `gnokey` command for every action.
-- Shows the full cost before signing (forum fee, gas and storage deposit), with gas limits measured on the chain. After a transaction it waits until the RPC node reaches the transaction's block, then refreshes.
+- Shows the cost before signing, line by line: forum fee, gas limit (not refunded), estimated storage deposit, the total needed and the connected wallet's balance. Gas limits and deposits are measured on the chain, not simulated per transaction.
+- Tracks each transaction: confirmed in a block (looked up by hash if the wallet returns none), or "outcome unknown" after a timeout, with no retry button, since the first attempt may still land. After a confirmed transaction it waits until the RPC node reaches that block, then refreshes.
+- Shows your own vote on each post (read from `storage.VoteOf`) and labels a repeated vote as "withdraw", because sending the same vote again removes it.
+- Keeps drafts of new threads and replies on the device until the transaction is confirmed or the draft is discarded.
+- Shows in the footer which logic realm storage accepts writes from (`config.Writer`) and any scheduled upgrade (`config.PendingWriter`); if that is not the realm this page sends to, it warns and blocks signing with Adena.
 - If the RPC is unreachable, it says so and offers a retry and the same page in GnoWeb.
 - **9 languages** (EN, PL, KO, DE, FR, JA, ZH, ES, PT), light and dark themes, mobile layout, keyboard and screen-reader accessibility.
 - Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. External media load right away (YouTube/Vimeo embed inline); readers who would rather not reveal their IP to media hosts can untick "Load external media automatically" and then load each item by click or allow-list its host. Media are linked, not stored on-chain.
-- Deep links to replies, a "new replies" banner, remembered tag and sort.
-- Covered by 24 Playwright scenarios with a mocked RPC (no network or wallet needed).
+- Deep links to replies, a "new replies" banner, remembered tag and sort, a "This week" ranking (newest 100 threads of the past 7 days, by score). Search covers titles and opening posts of the 500 newest threads, and says so.
+- Covered by 33 Playwright scenarios with a mocked RPC (no network or wallet needed).
 
 ## Architecture: data separated from logic
 
@@ -124,7 +128,7 @@ P=gno.land/r/nym-thoughtcrime001/tc/v1
 
 gnokey maketx call -pkgpath $P -func CreateThread \
   -args "Hello" -args "First post in **markdown**" -args "gno,test" \
-  -send 100000ugnot -gas-fee 90000ugnot -gas-wanted 45000000 \
+  -send 100000ugnot -gas-fee 130000ugnot -gas-wanted 65000000 \
   -broadcast -chainid onyx-1 -remote $R mykey
 
 gnokey maketx call -pkgpath $P -func Reply -args 1 -args 0 -args "A reply" \

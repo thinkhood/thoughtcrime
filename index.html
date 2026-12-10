@@ -74,6 +74,11 @@ header.top .wrap{display:flex;align-items:center;gap:14px;height:62px}
 .vote button{background:none;border:0;cursor:pointer;border-radius:99px;width:28px;height:28px;color:var(--mut)}
 .vote button:hover{background:var(--line);color:var(--txt)}
 .vote b{min-width:24px;text-align:center}
+.vote button.on{color:#fff;background:var(--up)}.vote button.on.dn{background:var(--down)}
+.vfw{margin:.7em 0}.vfw .vf{margin:0 0 4px}.vfw a{font-size:.85rem}
+.costs{display:grid;gap:3px;margin:8px 0;font-size:.9rem}.costs .tot{font-weight:600}.costs .bad,.warn{color:var(--down)}.costs small{color:var(--mut)}
+.warn{font-weight:600;margin:8px 0}.txst{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card2)}.txst code{word-break:break-all}
+.draft{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:.82rem;margin-top:6px}.draft[hidden]{display:none}.scope{color:var(--mut);font-size:.85rem;margin:10px 0}
 .qt{border-left:3px solid var(--acc);padding:4px 12px;margin:0 0 10px;color:var(--mut);background:var(--card2);border-radius:0 8px 8px 0;font-size:.9rem;cursor:pointer}
 .md{overflow-wrap:anywhere}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
@@ -213,6 +218,7 @@ main:focus{outline:none}
 <footer class="wrap">
   <div><span data-i="footStatic"></span> <code id="fr"></code></div>
   <div><a id="gw" target="_blank" rel="noopener" data-i="footGnoweb"></a> · <span data-i="footPrivacy"></span></div>
+  <div id="wr"></div>
   <label class="al"><input type="checkbox" id="autoload"> <span data-i="autoload"></span></label>
   <details class="rl"><summary data-i="realmLabel"></summary>
     <form id="rf"><input id="ri" class="f" spellcheck="false" autocomplete="off" aria-label="Realm"> <button class="btn sm pri" data-i="realmApply"></button> <button type="button" id="rreset" class="btn sm" data-i="realmReset"></button></form>
@@ -230,9 +236,9 @@ const CFG = {
   ipfs:   "https://ipfs.io/ipfs/",          // gateway used for ipfs:// links
   feeThread: 100000, feeReply: 10000,        // ugnot; defaults, replaced at startup by the realm's FeesJSON() (owner-adjustable)
   maxBody: 4096, maxTitle: 120, pageSize: 10, pollMs: 30000,
-  // gas limits per function (measured on onyx-1: worst case ~33M for a thread with several new tags, ~10M for the rest) and the price offered per gas unit
+  // gas limits per function (measured on onyx-1: worst case ~52M for a thread with several new tags, ~10M for the rest) and the price offered per gas unit
   // (2x the chain minimum of 1ugnot/1000gas); unused gas is not refunded, so keep these tight
-  gas: { CreateThread: 45000000, Reply: 15000000, Vote: 15000000, Tip: 13000000, SetNickname: 12000000, SetBio: 12000000 },
+  gas: { CreateThread: 65000000, Reply: 15000000, Vote: 15000000, Tip: 13000000, SetNickname: 12000000, SetBio: 12000000 },
   gasPrice: 0.002,
   // storage deposit (GNOT) measured on onyx-1 for the state each call adds; a new tag or a first post by an author costs more
   deposit: { CreateThread: "1–5", Reply: "0.2–0.35", Vote: "0.1–0.25", Tip: "0", SetNickname: "0.3", SetBio: "0.01–0.3" },
@@ -244,6 +250,7 @@ const REALM_RE = /^gno\.land\/r\/[a-z0-9_-]+(\/[a-z0-9_-]+)+$/;
 { const qr = new URLSearchParams(location.search).get("realm"), sv = localStorage.getItem("tc.realm");
   CFG.realm = REALM_RE.test(qr || "") ? qr : REALM_RE.test(sv || "") ? sv : CFG.defaultRealm; }
 const REALM_URL = "/" + CFG.realm.replace(/^gno\.land\//, "");
+const NS = CFG.realm.replace(/\/[^/]+$/, "");   // namespace: <ns>/config and <ns>/storage sit next to the logic realm
 
 /* ================= i18n ================= */
 const LANGS = { en:"English", pl:"Polski", ko:"한국어", de:"Deutsch", fr:"Français", ja:"日本語", zh:"中文", es:"Español", pt:"Português" };
@@ -260,7 +267,7 @@ en: {
   ytTitle:"YouTube video", vimeoTitle:"Vimeo video", clickLoad:"Click to load — this connects to {host}", load:"Load", open:"Open ↗",
   pdfDoc:"PDF document", preview:"Preview", openTab:"Open in new tab ↗", fileCard:"File — opens/downloads from an external host", download:"Download ↗",
   noAdena:"Adena wallet not found. You can still sign with gnokey (shown for each action).", walletErr:"Wallet: {m}",
-  cost:"Forum fee: {n} GNOT", free:"No forum fee", netCost:"Network: gas up to {g} GNOT + storage deposit ≈ {d} GNOT", confirmed:"Confirmed in block {h} ✓", syncing:"Confirmed. Waiting for the node to catch up…", retry:"Retry", openGnoweb:"Open in GnoWeb", signAdena:"Sign with Adena", adenaMissing:"Adena not detected", waiting:"Waiting for wallet…",
+  cost:"Forum fee: {n} GNOT", free:"No forum fee", confirmed:"Confirmed in block {h} ✓", syncing:"Confirmed. Waiting for the node to catch up…", retry:"Retry", openGnoweb:"Open in GnoWeb", signAdena:"Sign with Adena", adenaMissing:"Adena not detected", waiting:"Waiting for wallet…",
   notConnected:"wallet not connected", txSent:"Transaction sent ✓", failed:"Failed: {m}", copyCmd:"Copy gnokey command", copied:"Copied", copyFailed:"Copy failed",
   cancel:"Cancel", gnokeyLabel:"gnokey (use any key, e.g. after the CLI setup from the README)",
   tipLabel:"Tip amount (GNOT, min 0.0001; 1% goes to the protocol)", tipTitle:"Send a tip", upvote:"Upvote", downvote:"Downvote",
@@ -307,6 +314,27 @@ en: {
   realmReset:"Reset to default",
   realmCustom:"Using a custom realm: {r}",
   realmBad:"Invalid realm path (gno.land/r/<namespace>/<name>).",
+  costGas:"Network fee: {g} GNOT (gas limit {n} M; unused gas is not refunded)",
+  costDep:"Storage deposit: ≈ {d} GNOT (estimate)",
+  costTotal:"Needed in your account: up to {t} GNOT",
+  costBal:"Your balance: {b} GNOT",
+  costLow:"Your balance may be too low for this transaction.",
+  costNote:"Gas and deposit are measured estimates, not a simulation of this exact transaction.",
+  txChecking:"Sent. Checking the result…",
+  txUnknown:"Outcome unknown — the transaction may still be included. Your text is kept as a draft; check the page before sending again.",
+  txHash:"Transaction hash: {h}",
+  unUpvote:"Withdraw upvote",
+  unDownvote:"Withdraw downvote",
+  voteWithdraw:"You have already voted this way: sending it again withdraws your vote.",
+  draftSaved:"Draft saved on this device",
+  draftDiscard:"Discard draft",
+  openOn:"Open on {host} ↗",
+  searchScope:"Searches titles and opening posts of the {n} newest threads (up to {m} results).",
+  weekTop:"This week",
+  weekMore:"Only the {n} newest threads were checked.",
+  writerOk:"Active logic realm: {r}",
+  writerPending:"Upgrade to {r} scheduled for {t}",
+  writerBad:"Warning: storage currently accepts writes only from {r}, not from {me}. Transactions sent from this page would fail.",
 },
 pl: {
   searchPh:"Szukaj…", newThread:"+ Nowy wątek", connect:"Połącz", wallet:"Portfel", theme:"Motyw", language:"Język",
@@ -320,7 +348,7 @@ pl: {
   ytTitle:"Film z YouTube", vimeoTitle:"Film z Vimeo", clickLoad:"Kliknij, aby wczytać — nawiąże to połączenie z {host}", load:"Wczytaj", open:"Otwórz ↗",
   pdfDoc:"Dokument PDF", preview:"Podgląd", openTab:"Otwórz w nowej karcie ↗", fileCard:"Plik — otwierany/pobierany z zewnętrznego hosta", download:"Pobierz ↗",
   noAdena:"Nie znaleziono portfela Adena. Nadal możesz podpisać przez gnokey (komenda przy każdej akcji).", walletErr:"Portfel: {m}",
-  cost:"Opłata forum: {n} GNOT", free:"Bez opłaty forum", netCost:"Sieć: gaz do {g} GNOT + depozyt za stan ≈ {d} GNOT", confirmed:"Potwierdzono w bloku {h} ✓", syncing:"Potwierdzono. Czekam, aż węzeł nadrobi…", retry:"Ponów", openGnoweb:"Otwórz w GnoWeb", signAdena:"Podpisz w Adena", adenaMissing:"Nie wykryto Adena", waiting:"Czekam na portfel…",
+  cost:"Opłata forum: {n} GNOT", free:"Bez opłaty forum", confirmed:"Potwierdzono w bloku {h} ✓", syncing:"Potwierdzono. Czekam, aż węzeł nadrobi…", retry:"Ponów", openGnoweb:"Otwórz w GnoWeb", signAdena:"Podpisz w Adena", adenaMissing:"Nie wykryto Adena", waiting:"Czekam na portfel…",
   notConnected:"portfel nie jest połączony", txSent:"Transakcja wysłana ✓", failed:"Błąd: {m}", copyCmd:"Kopiuj komendę gnokey", copied:"Skopiowano", copyFailed:"Nie udało się skopiować",
   cancel:"Anuluj", gnokeyLabel:"gnokey (dowolny klucz, np. po konfiguracji CLI z README)",
   tipLabel:"Kwota napiwku (GNOT, min. 0,0001; 1% trafia do protokołu)", tipTitle:"Wyślij napiwek", upvote:"Głos w górę", downvote:"Głos w dół",
@@ -367,6 +395,27 @@ pl: {
   realmReset:"Przywróć domyślny",
   realmCustom:"Używany jest niestandardowy realm: {r}",
   realmBad:"Nieprawidłowa ścieżka realmu (gno.land/r/<przestrzeń>/<nazwa>).",
+  costGas:"Opłata sieciowa: {g} GNOT (limit gazu {n} mln; niewykorzystany gaz nie jest zwracany)",
+  costDep:"Depozyt za stan: ≈ {d} GNOT (szacunek)",
+  costTotal:"Potrzebne na koncie: do {t} GNOT",
+  costBal:"Twoje saldo: {b} GNOT",
+  costLow:"Twoje saldo może nie wystarczyć na tę transakcję.",
+  costNote:"Gaz i depozyt to zmierzone szacunki, nie symulacja tej konkretnej transakcji.",
+  txChecking:"Wysłano. Sprawdzam wynik…",
+  txUnknown:"Wynik nieznany — transakcja może jeszcze trafić do bloku. Tekst zostaje zapisany jako szkic; sprawdź stronę, zanim wyślesz ponownie.",
+  txHash:"Hash transakcji: {h}",
+  unUpvote:"Cofnij głos za",
+  unDownvote:"Cofnij głos przeciw",
+  voteWithdraw:"Ten głos jest już oddany: ponowne wysłanie go cofa.",
+  draftSaved:"Szkic zapisany na tym urządzeniu",
+  draftDiscard:"Odrzuć szkic",
+  openOn:"Otwórz w {host} ↗",
+  searchScope:"Przeszukuje tytuły i pierwsze posty {n} najnowszych wątków (do {m} wyników).",
+  weekTop:"Ten tydzień",
+  weekMore:"Sprawdzono tylko {n} najnowszych wątków.",
+  writerOk:"Aktywny realm logiki: {r}",
+  writerPending:"Aktualizacja do {r} zaplanowana na {t}",
+  writerBad:"Uwaga: storage przyjmuje teraz zapisy tylko od {r}, a nie od {me}. Transakcje wysłane z tej strony nie powiodą się.",
 },
 ko: {
   searchPh:"검색…", newThread:"+ 새 글", connect:"연결", wallet:"지갑", theme:"테마", language:"언어",
@@ -380,7 +429,7 @@ ko: {
   ytTitle:"YouTube 동영상", vimeoTitle:"Vimeo 동영상", clickLoad:"클릭하여 불러오기 — {host}에 연결됩니다", load:"불러오기", open:"열기 ↗",
   pdfDoc:"PDF 문서", preview:"미리보기", openTab:"새 탭에서 열기 ↗", fileCard:"파일 — 외부 호스트에서 열기/다운로드", download:"다운로드 ↗",
   noAdena:"Adena 지갑을 찾을 수 없습니다. 각 동작에 표시되는 gnokey로 서명할 수 있습니다.", walletErr:"지갑: {m}",
-  cost:"포럼 수수료: {n} GNOT", free:"포럼 수수료 없음", netCost:"네트워크: 가스 최대 {g} GNOT + 스토리지 예치금 약 {d} GNOT", confirmed:"블록 {h}에서 확인됨 ✓", syncing:"확인됨. 노드 동기화를 기다리는 중…", retry:"다시 시도", openGnoweb:"GnoWeb에서 열기", signAdena:"Adena로 서명", adenaMissing:"Adena가 감지되지 않음", waiting:"지갑 응답 대기 중…",
+  cost:"포럼 수수료: {n} GNOT", free:"포럼 수수료 없음", confirmed:"블록 {h}에서 확인됨 ✓", syncing:"확인됨. 노드 동기화를 기다리는 중…", retry:"다시 시도", openGnoweb:"GnoWeb에서 열기", signAdena:"Adena로 서명", adenaMissing:"Adena가 감지되지 않음", waiting:"지갑 응답 대기 중…",
   notConnected:"지갑이 연결되지 않았습니다", txSent:"트랜잭션 전송됨 ✓", failed:"실패: {m}", copyCmd:"gnokey 명령 복사", copied:"복사됨", copyFailed:"복사 실패",
   cancel:"취소", gnokeyLabel:"gnokey (아무 키나 사용, 예: README의 CLI 설정 후)",
   tipLabel:"팁 금액 (GNOT, 최소 0.0001, 1%는 프로토콜로 전송)", tipTitle:"팁 보내기", upvote:"추천", downvote:"비추천",
@@ -427,6 +476,27 @@ ko: {
   realmReset:"기본값으로 복원",
   realmCustom:"사용자 지정 렐름 사용 중: {r}",
   realmBad:"잘못된 렐름 경로입니다 (gno.land/r/<네임스페이스>/<이름>).",
+  costGas:"네트워크 수수료: {g} GNOT (가스 한도 {n} M; 사용하지 않은 가스는 환불되지 않음)",
+  costDep:"스토리지 보증금: ≈ {d} GNOT (추정)",
+  costTotal:"계정에 필요한 금액: 최대 {t} GNOT",
+  costBal:"잔액: {b} GNOT",
+  costLow:"이 트랜잭션에 잔액이 부족할 수 있습니다.",
+  costNote:"가스와 보증금은 측정된 추정치이며 이 트랜잭션의 시뮬레이션이 아닙니다.",
+  txChecking:"전송됨. 결과 확인 중…",
+  txUnknown:"결과를 알 수 없음 — 트랜잭션이 아직 포함될 수 있습니다. 작성한 내용은 임시 저장되었으니 다시 보내기 전에 페이지를 확인하세요.",
+  txHash:"트랜잭션 해시: {h}",
+  unUpvote:"추천 취소",
+  unDownvote:"비추천 취소",
+  voteWithdraw:"이미 이렇게 투표했습니다. 다시 보내면 투표가 취소됩니다.",
+  draftSaved:"이 기기에 임시 저장됨",
+  draftDiscard:"임시 저장 삭제",
+  openOn:"{host}에서 열기 ↗",
+  searchScope:"최신 스레드 {n}개의 제목과 첫 글을 검색합니다 (최대 {m}개 결과).",
+  weekTop:"이번 주",
+  weekMore:"최신 스레드 {n}개만 확인했습니다.",
+  writerOk:"활성 로직 렐름: {r}",
+  writerPending:"{r}(으)로 업그레이드 예정: {t}",
+  writerBad:"경고: 스토리지는 현재 {me}이(가) 아닌 {r}의 쓰기만 허용합니다. 이 페이지에서 보낸 트랜잭션은 실패합니다.",
 },
 de: {
   searchPh:"Suchen…", newThread:"+ Neuer Thread", connect:"Verbinden", wallet:"Wallet", theme:"Design", language:"Sprache",
@@ -440,7 +510,7 @@ de: {
   ytTitle:"YouTube-Video", vimeoTitle:"Vimeo-Video", clickLoad:"Zum Laden klicken — stellt eine Verbindung zu {host} her", load:"Laden", open:"Öffnen ↗",
   pdfDoc:"PDF-Dokument", preview:"Vorschau", openTab:"In neuem Tab öffnen ↗", fileCard:"Datei — wird von einem externen Host geöffnet/heruntergeladen", download:"Herunterladen ↗",
   noAdena:"Adena-Wallet nicht gefunden. Du kannst weiterhin mit gnokey signieren (bei jeder Aktion angezeigt).", walletErr:"Wallet: {m}",
-  cost:"Forumsgebühr: {n} GNOT", free:"Keine Forumsgebühr", netCost:"Netzwerk: Gas bis {g} GNOT + Speicherdepot ≈ {d} GNOT", confirmed:"In Block {h} bestätigt ✓", syncing:"Bestätigt. Warte, bis der Knoten aufholt…", retry:"Erneut versuchen", openGnoweb:"In GnoWeb öffnen", signAdena:"Mit Adena signieren", adenaMissing:"Adena nicht erkannt", waiting:"Warte auf Wallet…",
+  cost:"Forumsgebühr: {n} GNOT", free:"Keine Forumsgebühr", confirmed:"In Block {h} bestätigt ✓", syncing:"Bestätigt. Warte, bis der Knoten aufholt…", retry:"Erneut versuchen", openGnoweb:"In GnoWeb öffnen", signAdena:"Mit Adena signieren", adenaMissing:"Adena nicht erkannt", waiting:"Warte auf Wallet…",
   notConnected:"Wallet nicht verbunden", txSent:"Transaktion gesendet ✓", failed:"Fehlgeschlagen: {m}", copyCmd:"gnokey-Befehl kopieren", copied:"Kopiert", copyFailed:"Kopieren fehlgeschlagen",
   cancel:"Abbrechen", gnokeyLabel:"gnokey (beliebiger Schlüssel, z. B. nach der CLI-Einrichtung aus der README)",
   tipLabel:"Trinkgeld (GNOT, min. 0,0001; 1 % gehen an das Protokoll)", tipTitle:"Trinkgeld senden", upvote:"Positiv bewerten", downvote:"Negativ bewerten",
@@ -487,6 +557,27 @@ de: {
   realmReset:"Standard wiederherstellen",
   realmCustom:"Eigener Realm in Verwendung: {r}",
   realmBad:"Ungültiger Realm-Pfad (gno.land/r/<Namespace>/<Name>).",
+  costGas:"Netzwerkgebühr: {g} GNOT (Gaslimit {n} Mio.; ungenutztes Gas wird nicht erstattet)",
+  costDep:"Speicherkaution: ≈ {d} GNOT (Schätzung)",
+  costTotal:"Benötigt auf deinem Konto: bis zu {t} GNOT",
+  costBal:"Dein Guthaben: {b} GNOT",
+  costLow:"Dein Guthaben reicht für diese Transaktion möglicherweise nicht.",
+  costNote:"Gas und Kaution sind gemessene Schätzungen, keine Simulation genau dieser Transaktion.",
+  txChecking:"Gesendet. Ergebnis wird geprüft…",
+  txUnknown:"Ergebnis unbekannt — die Transaktion kann noch aufgenommen werden. Dein Text bleibt als Entwurf erhalten; prüfe die Seite, bevor du erneut sendest.",
+  txHash:"Transaktions-Hash: {h}",
+  unUpvote:"Positivstimme zurückziehen",
+  unDownvote:"Negativstimme zurückziehen",
+  voteWithdraw:"Du hast bereits so abgestimmt: erneutes Senden zieht deine Stimme zurück.",
+  draftSaved:"Entwurf auf diesem Gerät gespeichert",
+  draftDiscard:"Entwurf verwerfen",
+  openOn:"Auf {host} öffnen ↗",
+  searchScope:"Durchsucht Titel und Eröffnungsbeiträge der {n} neuesten Threads (bis zu {m} Treffer).",
+  weekTop:"Diese Woche",
+  weekMore:"Nur die {n} neuesten Threads wurden geprüft.",
+  writerOk:"Aktiver Logik-Realm: {r}",
+  writerPending:"Upgrade auf {r} geplant für {t}",
+  writerBad:"Achtung: Der Speicher akzeptiert derzeit nur Schreibzugriffe von {r}, nicht von {me}. Von dieser Seite gesendete Transaktionen würden fehlschlagen.",
 },
 fr: {
   searchPh:"Rechercher…", newThread:"+ Nouveau fil", connect:"Connecter", wallet:"Portefeuille", theme:"Thème", language:"Langue",
@@ -500,7 +591,7 @@ fr: {
   ytTitle:"Vidéo YouTube", vimeoTitle:"Vidéo Vimeo", clickLoad:"Cliquez pour charger — cela se connecte à {host}", load:"Charger", open:"Ouvrir ↗",
   pdfDoc:"Document PDF", preview:"Aperçu", openTab:"Ouvrir dans un nouvel onglet ↗", fileCard:"Fichier — ouvert/téléchargé depuis un hôte externe", download:"Télécharger ↗",
   noAdena:"Portefeuille Adena introuvable. Vous pouvez toujours signer avec gnokey (indiqué pour chaque action).", walletErr:"Portefeuille : {m}",
-  cost:"Frais du forum : {n} GNOT", free:"Aucun frais de forum", netCost:"Réseau : gaz jusqu’à {g} GNOT + dépôt de stockage ≈ {d} GNOT", confirmed:"Confirmé au bloc {h} ✓", syncing:"Confirmé. En attente de la synchronisation du nœud…", retry:"Réessayer", openGnoweb:"Ouvrir dans GnoWeb", signAdena:"Signer avec Adena", adenaMissing:"Adena non détecté", waiting:"En attente du portefeuille…",
+  cost:"Frais du forum : {n} GNOT", free:"Aucun frais de forum", confirmed:"Confirmé au bloc {h} ✓", syncing:"Confirmé. En attente de la synchronisation du nœud…", retry:"Réessayer", openGnoweb:"Ouvrir dans GnoWeb", signAdena:"Signer avec Adena", adenaMissing:"Adena non détecté", waiting:"En attente du portefeuille…",
   notConnected:"portefeuille non connecté", txSent:"Transaction envoyée ✓", failed:"Échec : {m}", copyCmd:"Copier la commande gnokey", copied:"Copié", copyFailed:"Échec de la copie",
   cancel:"Annuler", gnokeyLabel:"gnokey (n'importe quelle clé, p. ex. après la configuration CLI du README)",
   tipLabel:"Montant du pourboire (GNOT, min. 0,0001 ; 1 % va au protocole)", tipTitle:"Envoyer un pourboire", upvote:"Voter pour", downvote:"Voter contre",
@@ -547,6 +638,27 @@ fr: {
   realmReset:"Rétablir par défaut",
   realmCustom:"Realm personnalisé utilisé : {r}",
   realmBad:"Chemin de realm invalide (gno.land/r/<espace>/<nom>).",
+  costGas:"Frais réseau : {g} GNOT (limite de gaz {n} M ; le gaz non utilisé n’est pas remboursé)",
+  costDep:"Dépôt de stockage : ≈ {d} GNOT (estimation)",
+  costTotal:"Nécessaire sur votre compte : jusqu’à {t} GNOT",
+  costBal:"Votre solde : {b} GNOT",
+  costLow:"Votre solde pourrait être insuffisant pour cette transaction.",
+  costNote:"Le gaz et le dépôt sont des estimations mesurées, pas une simulation de cette transaction précise.",
+  txChecking:"Envoyé. Vérification du résultat…",
+  txUnknown:"Résultat inconnu — la transaction peut encore être incluse. Votre texte est conservé comme brouillon ; vérifiez la page avant de renvoyer.",
+  txHash:"Hash de la transaction : {h}",
+  unUpvote:"Retirer le vote positif",
+  unDownvote:"Retirer le vote négatif",
+  voteWithdraw:"Vous avez déjà voté ainsi : renvoyer ce vote le retire.",
+  draftSaved:"Brouillon enregistré sur cet appareil",
+  draftDiscard:"Supprimer le brouillon",
+  openOn:"Ouvrir sur {host} ↗",
+  searchScope:"Recherche dans les titres et premiers messages des {n} fils les plus récents (jusqu’à {m} résultats).",
+  weekTop:"Cette semaine",
+  weekMore:"Seuls les {n} fils les plus récents ont été examinés.",
+  writerOk:"Realm logique actif : {r}",
+  writerPending:"Mise à niveau vers {r} prévue le {t}",
+  writerBad:"Attention : le stockage n’accepte actuellement les écritures que de {r}, pas de {me}. Les transactions envoyées depuis cette page échoueraient.",
 },
 ja: {
   searchPh:"検索…", newThread:"+ 新規スレッド", connect:"接続", wallet:"ウォレット", theme:"テーマ", language:"言語",
@@ -560,7 +672,7 @@ ja: {
   ytTitle:"YouTube動画", vimeoTitle:"Vimeo動画", clickLoad:"クリックして読み込み — {host} に接続します", load:"読み込む", open:"開く ↗",
   pdfDoc:"PDFドキュメント", preview:"プレビュー", openTab:"新しいタブで開く ↗", fileCard:"ファイル — 外部ホストから開く/ダウンロード", download:"ダウンロード ↗",
   noAdena:"Adenaウォレットが見つかりません。各操作に表示されるgnokeyで署名できます。", walletErr:"ウォレット: {m}",
-  cost:"フォーラム手数料: {n} GNOT", free:"フォーラム手数料なし", netCost:"ネットワーク: ガス最大 {g} GNOT + ストレージデポジット 約 {d} GNOT", confirmed:"ブロック {h} で確定 ✓", syncing:"確定しました。ノードの同期を待っています…", retry:"再試行", openGnoweb:"GnoWebで開く", signAdena:"Adenaで署名", adenaMissing:"Adenaが検出されません", waiting:"ウォレットを待っています…",
+  cost:"フォーラム手数料: {n} GNOT", free:"フォーラム手数料なし", confirmed:"ブロック {h} で確定 ✓", syncing:"確定しました。ノードの同期を待っています…", retry:"再試行", openGnoweb:"GnoWebで開く", signAdena:"Adenaで署名", adenaMissing:"Adenaが検出されません", waiting:"ウォレットを待っています…",
   notConnected:"ウォレットが接続されていません", txSent:"トランザクションを送信しました ✓", failed:"失敗: {m}", copyCmd:"gnokeyコマンドをコピー", copied:"コピーしました", copyFailed:"コピーに失敗しました",
   cancel:"キャンセル", gnokeyLabel:"gnokey (任意のキー。例: READMEのCLI設定後)",
   tipLabel:"チップ額 (GNOT、最小0.0001、1%はプロトコルへ)", tipTitle:"チップを送る", upvote:"高評価", downvote:"低評価",
@@ -607,6 +719,27 @@ ja: {
   realmReset:"既定に戻す",
   realmCustom:"カスタムレルムを使用中: {r}",
   realmBad:"レルムのパスが無効です (gno.land/r/<名前空間>/<名前>)。",
+  costGas:"ネットワーク手数料: {g} GNOT（ガス上限 {n}M、未使用のガスは返金されません）",
+  costDep:"ストレージデポジット: ≈ {d} GNOT（推定）",
+  costTotal:"アカウントに必要な額: 最大 {t} GNOT",
+  costBal:"残高: {b} GNOT",
+  costLow:"このトランザクションには残高が足りない可能性があります。",
+  costNote:"ガスとデポジットは実測に基づく推定値で、このトランザクションのシミュレーションではありません。",
+  txChecking:"送信しました。結果を確認しています…",
+  txUnknown:"結果不明 — トランザクションはまだ取り込まれる可能性があります。本文は下書きとして保存されています。再送信する前にページを確認してください。",
+  txHash:"トランザクションハッシュ: {h}",
+  unUpvote:"高評価を取り消す",
+  unDownvote:"低評価を取り消す",
+  voteWithdraw:"すでにこの投票をしています。もう一度送ると投票が取り消されます。",
+  draftSaved:"この端末に下書きを保存しました",
+  draftDiscard:"下書きを破棄",
+  openOn:"{host} で開く ↗",
+  searchScope:"最新 {n} 件のスレッドのタイトルと最初の投稿を検索します（最大 {m} 件）。",
+  weekTop:"今週",
+  weekMore:"最新 {n} 件のスレッドのみ確認しました。",
+  writerOk:"有効なロジックrealm: {r}",
+  writerPending:"{r} へのアップグレード予定: {t}",
+  writerBad:"注意: ストレージは現在 {me} ではなく {r} からの書き込みのみ受け付けています。このページから送るトランザクションは失敗します。",
 },
 zh: {
   searchPh:"搜索…", newThread:"+ 发新帖", connect:"连接", wallet:"钱包", theme:"主题", language:"语言",
@@ -620,7 +753,7 @@ zh: {
   ytTitle:"YouTube 视频", vimeoTitle:"Vimeo 视频", clickLoad:"点击加载 — 将连接到 {host}", load:"加载", open:"打开 ↗",
   pdfDoc:"PDF 文档", preview:"预览", openTab:"在新标签页中打开 ↗", fileCard:"文件 — 从外部主机打开/下载", download:"下载 ↗",
   noAdena:"未找到 Adena 钱包。你仍可使用 gnokey 签名（每个操作都会显示命令）。", walletErr:"钱包：{m}",
-  cost:"论坛费用：{n} GNOT", free:"无论坛费用", netCost:"网络：Gas 最多 {g} GNOT + 存储押金约 {d} GNOT", confirmed:"已在区块 {h} 确认 ✓", syncing:"已确认，正在等待节点同步…", retry:"重试", openGnoweb:"在 GnoWeb 中打开", signAdena:"使用 Adena 签名", adenaMissing:"未检测到 Adena", waiting:"等待钱包响应…",
+  cost:"论坛费用：{n} GNOT", free:"无论坛费用", confirmed:"已在区块 {h} 确认 ✓", syncing:"已确认，正在等待节点同步…", retry:"重试", openGnoweb:"在 GnoWeb 中打开", signAdena:"使用 Adena 签名", adenaMissing:"未检测到 Adena", waiting:"等待钱包响应…",
   notConnected:"钱包未连接", txSent:"交易已发送 ✓", failed:"失败：{m}", copyCmd:"复制 gnokey 命令", copied:"已复制", copyFailed:"复制失败",
   cancel:"取消", gnokeyLabel:"gnokey（任意密钥，例如按 README 配置 CLI 之后）",
   tipLabel:"打赏金额（GNOT，最少 0.0001；1% 归协议）", tipTitle:"打赏", upvote:"赞", downvote:"踩",
@@ -667,6 +800,27 @@ zh: {
   realmReset:"恢复默认",
   realmCustom:"正在使用自定义 realm：{r}",
   realmBad:"realm 路径无效（gno.land/r/<命名空间>/<名称>）。",
+  costGas:"网络费用：{g} GNOT（Gas 上限 {n}M；未使用的 Gas 不退还）",
+  costDep:"存储押金：≈ {d} GNOT（估算）",
+  costTotal:"账户所需金额：最多 {t} GNOT",
+  costBal:"你的余额：{b} GNOT",
+  costLow:"你的余额可能不足以完成此交易。",
+  costNote:"Gas 和押金是实测估算，并非对这笔交易的模拟。",
+  txChecking:"已发送，正在确认结果…",
+  txUnknown:"结果未知 — 交易仍可能被打包。你的内容已保存为草稿；再次发送前请先检查页面。",
+  txHash:"交易哈希：{h}",
+  unUpvote:"撤回赞成票",
+  unDownvote:"撤回反对票",
+  voteWithdraw:"你已经这样投过票：再次发送会撤回你的投票。",
+  draftSaved:"草稿已保存在此设备上",
+  draftDiscard:"丢弃草稿",
+  openOn:"在 {host} 上打开 ↗",
+  searchScope:"搜索最新 {n} 个主题的标题和首帖（最多 {m} 条结果）。",
+  weekTop:"本周",
+  weekMore:"仅检查了最新的 {n} 个主题。",
+  writerOk:"当前逻辑 realm：{r}",
+  writerPending:"计划于 {t} 升级到 {r}",
+  writerBad:"警告：存储目前只接受来自 {r} 的写入，而不是 {me}。从此页面发送的交易将会失败。",
 },
 es: {
   searchPh:"Buscar…", newThread:"+ Nuevo hilo", connect:"Conectar", wallet:"Cartera", theme:"Tema", language:"Idioma",
@@ -680,7 +834,7 @@ es: {
   ytTitle:"Vídeo de YouTube", vimeoTitle:"Vídeo de Vimeo", clickLoad:"Haz clic para cargar — se conectará a {host}", load:"Cargar", open:"Abrir ↗",
   pdfDoc:"Documento PDF", preview:"Vista previa", openTab:"Abrir en pestaña nueva ↗", fileCard:"Archivo — se abre/descarga desde un host externo", download:"Descargar ↗",
   noAdena:"No se encontró la cartera Adena. Aún puedes firmar con gnokey (se muestra en cada acción).", walletErr:"Cartera: {m}",
-  cost:"Tarifa del foro: {n} GNOT", free:"Sin tarifa del foro", netCost:"Red: gas hasta {g} GNOT + depósito de almacenamiento ≈ {d} GNOT", confirmed:"Confirmado en el bloque {h} ✓", syncing:"Confirmado. Esperando a que el nodo se sincronice…", retry:"Reintentar", openGnoweb:"Abrir en GnoWeb", signAdena:"Firmar con Adena", adenaMissing:"Adena no detectada", waiting:"Esperando a la cartera…",
+  cost:"Tarifa del foro: {n} GNOT", free:"Sin tarifa del foro", confirmed:"Confirmado en el bloque {h} ✓", syncing:"Confirmado. Esperando a que el nodo se sincronice…", retry:"Reintentar", openGnoweb:"Abrir en GnoWeb", signAdena:"Firmar con Adena", adenaMissing:"Adena no detectada", waiting:"Esperando a la cartera…",
   notConnected:"cartera no conectada", txSent:"Transacción enviada ✓", failed:"Error: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"No se pudo copiar",
   cancel:"Cancelar", gnokeyLabel:"gnokey (cualquier clave, p. ej. tras configurar la CLI del README)",
   tipLabel:"Importe de la propina (GNOT, mín. 0,0001; el 1 % va al protocolo)", tipTitle:"Enviar propina", upvote:"Voto positivo", downvote:"Voto negativo",
@@ -727,6 +881,27 @@ es: {
   realmReset:"Restablecer valor por defecto",
   realmCustom:"Usando un realm personalizado: {r}",
   realmBad:"Ruta de realm no válida (gno.land/r/<espacio>/<nombre>).",
+  costGas:"Comisión de red: {g} GNOT (límite de gas {n} M; el gas no usado no se devuelve)",
+  costDep:"Depósito de almacenamiento: ≈ {d} GNOT (estimación)",
+  costTotal:"Necesario en tu cuenta: hasta {t} GNOT",
+  costBal:"Tu saldo: {b} GNOT",
+  costLow:"Puede que tu saldo no alcance para esta transacción.",
+  costNote:"El gas y el depósito son estimaciones medidas, no una simulación de esta transacción concreta.",
+  txChecking:"Enviado. Comprobando el resultado…",
+  txUnknown:"Resultado desconocido — la transacción aún puede incluirse. Tu texto se guarda como borrador; revisa la página antes de volver a enviar.",
+  txHash:"Hash de la transacción: {h}",
+  unUpvote:"Retirar voto positivo",
+  unDownvote:"Retirar voto negativo",
+  voteWithdraw:"Ya votaste así: enviarlo de nuevo retira tu voto.",
+  draftSaved:"Borrador guardado en este dispositivo",
+  draftDiscard:"Descartar borrador",
+  openOn:"Abrir en {host} ↗",
+  searchScope:"Busca en los títulos y mensajes iniciales de los {n} hilos más recientes (hasta {m} resultados).",
+  weekTop:"Esta semana",
+  weekMore:"Solo se revisaron los {n} hilos más recientes.",
+  writerOk:"Realm de lógica activo: {r}",
+  writerPending:"Actualización a {r} programada para {t}",
+  writerBad:"Atención: el almacenamiento solo acepta escrituras de {r}, no de {me}. Las transacciones enviadas desde esta página fallarían.",
 },
 pt: {
   searchPh:"Pesquisar…", newThread:"+ Novo tópico", connect:"Conectar", wallet:"Carteira", theme:"Tema", language:"Idioma",
@@ -740,7 +915,7 @@ pt: {
   ytTitle:"Vídeo do YouTube", vimeoTitle:"Vídeo do Vimeo", clickLoad:"Clique para carregar — isso conecta a {host}", load:"Carregar", open:"Abrir ↗",
   pdfDoc:"Documento PDF", preview:"Pré-visualizar", openTab:"Abrir em nova aba ↗", fileCard:"Arquivo — abre/baixa de um host externo", download:"Baixar ↗",
   noAdena:"Carteira Adena não encontrada. Você ainda pode assinar com o gnokey (exibido em cada ação).", walletErr:"Carteira: {m}",
-  cost:"Taxa do fórum: {n} GNOT", free:"Sem taxa do fórum", netCost:"Rede: gas até {g} GNOT + depósito de armazenamento ≈ {d} GNOT", confirmed:"Confirmado no bloco {h} ✓", syncing:"Confirmado. Aguardando o nó sincronizar…", retry:"Tentar novamente", openGnoweb:"Abrir no GnoWeb", signAdena:"Assinar com Adena", adenaMissing:"Adena não detectada", waiting:"Aguardando a carteira…",
+  cost:"Taxa do fórum: {n} GNOT", free:"Sem taxa do fórum", confirmed:"Confirmado no bloco {h} ✓", syncing:"Confirmado. Aguardando o nó sincronizar…", retry:"Tentar novamente", openGnoweb:"Abrir no GnoWeb", signAdena:"Assinar com Adena", adenaMissing:"Adena não detectada", waiting:"Aguardando a carteira…",
   notConnected:"carteira não conectada", txSent:"Transação enviada ✓", failed:"Falhou: {m}", copyCmd:"Copiar comando gnokey", copied:"Copiado", copyFailed:"Falha ao copiar",
   cancel:"Cancelar", gnokeyLabel:"gnokey (qualquer chave, p. ex. após configurar a CLI do README)",
   tipLabel:"Valor da gorjeta (GNOT, mín. 0,0001; 1% vai para o protocolo)", tipTitle:"Enviar gorjeta", upvote:"Voto positivo", downvote:"Voto negativo",
@@ -787,6 +962,27 @@ pt: {
   realmReset:"Restaurar padrão",
   realmCustom:"Usando um realm personalizado: {r}",
   realmBad:"Caminho de realm inválido (gno.land/r/<namespace>/<nome>).",
+  costGas:"Taxa de rede: {g} GNOT (limite de gás {n} M; o gás não usado não é devolvido)",
+  costDep:"Depósito de armazenamento: ≈ {d} GNOT (estimativa)",
+  costTotal:"Necessário na sua conta: até {t} GNOT",
+  costBal:"Seu saldo: {b} GNOT",
+  costLow:"Seu saldo pode não ser suficiente para esta transação.",
+  costNote:"Gás e depósito são estimativas medidas, não uma simulação desta transação específica.",
+  txChecking:"Enviado. Verificando o resultado…",
+  txUnknown:"Resultado desconhecido — a transação ainda pode ser incluída. Seu texto fica salvo como rascunho; verifique a página antes de enviar de novo.",
+  txHash:"Hash da transação: {h}",
+  unUpvote:"Retirar voto positivo",
+  unDownvote:"Retirar voto negativo",
+  voteWithdraw:"Você já votou assim: enviar de novo retira o seu voto.",
+  draftSaved:"Rascunho salvo neste dispositivo",
+  draftDiscard:"Descartar rascunho",
+  openOn:"Abrir no {host} ↗",
+  searchScope:"Pesquisa títulos e posts iniciais dos {n} tópicos mais recentes (até {m} resultados).",
+  weekTop:"Esta semana",
+  weekMore:"Apenas os {n} tópicos mais recentes foram verificados.",
+  writerOk:"Realm de lógica ativo: {r}",
+  writerPending:"Atualização para {r} agendada para {t}",
+  writerBad:"Atenção: o armazenamento só aceita gravações de {r}, não de {me}. Transações enviadas desta página falhariam.",
 },
 };
 function detectLang() {
@@ -870,6 +1066,33 @@ const loadList = (path, sort, page) => cached(`l:${path}:${sort}:${page}`, async
   return { rows: j.threads.map(jrow), page: j.page, pages: j.pages };
 });
 const loadTags = () => cached("tags", () => qjson("TagsJSON()"));
+// "top this week": newest pages of the list until a thread older than 7 days, ranked by score (bounded: WEEK_PAGES pages)
+const WEEK_PAGES = 10;
+const loadWeek = path => cached("w:" + path, async () => {
+  const m = /^tag\/(.+)$/.exec(path), since = Date.now() / 1000 - 7 * 86400, rows = []; let page = 1, pages = 1, more = false;
+  scan: while (page <= pages) {
+    if (page > WEEK_PAGES) { more = true; break; }
+    const j = await qjson(`ThreadsJSON(${gs(m ? m[1] : "")}, "new", ${page})`); pages = j.pages;
+    for (const t of j.threads) { if (t.created < since) break scan; rows.push(jrow(t)); }
+    page++;
+  }
+  rows.sort((a, b) => b.score - a.score || b.id - a.id); return { rows, more };
+});
+// typed results of plain (non-JSON) qeval calls, e.g. ("x" string) or (3 int)
+const qvals = t => [...t.matchAll(/\((-?\d+|"(?:[^"\\]|\\.)*") \w+\)/g)].map(m => JSON.parse(m[1]));
+// the connected wallet's own votes (+1/-1/0) on posts of a thread, read from storage in one query (base-3 packed)
+async function myVotes(t, ids) {
+  const v = new Map(); if (!wallet.addr || !ids.length) return v;
+  const A = gs(wallet.addr);
+  let n = qvals(await abci("vm/qeval", NS + "/storage." + ids.map((r, i) => `${3 ** i}*(VoteOf(${t | 0}, ${r | 0}, ${A})+1)`).join(" + ")))[0];
+  ids.forEach(r => { v.set(r, n % 3 - 1); n = Math.floor(n / 3); }); return v;
+}
+// which logic realm storage accepts writes from (config.Writer), and a scheduled change
+const loadWriter = () => cached("writer", async () => {
+  const [active] = qvals(await abci("vm/qeval", NS + "/config.Writer()")), [pending, at] = qvals(await abci("vm/qeval", NS + "/config.PendingWriter()"));
+  return { active, pending, at };
+});
+async function balanceOf(addr) { const m = /(\d+)ugnot/.exec(await abci("bank/balances/" + addr, "")); return m ? +m[1] : 0; }
 const loadSearch = term => cached("s:" + term, async () => ({ rows: (await qjson(`SearchJSON(${gs(term)})`)).threads.map(jrow) }));
 const loadThread = (id, sort, page) => cached(`t:${id}:${sort}:${page}`, async () => {
   const j = await qjson(`ThreadJSON(${id | 0}, ${gs(sort)}, ${page | 0})`); if (j.error) return null;
@@ -1066,7 +1289,9 @@ function makeMedia(kind, src, id, alt) {
       const f = el("iframe","vf"); f.src = (kind === "youtube" ? `https://www.youtube-nocookie.com/embed/${vid}` : `https://player.vimeo.com/video/${vid}`) + "?" + q + (kind === "vimeo" && start ? "#t=" + start + "s" : "");
       f.title = tr(kind === "youtube" ? "ytTitle" : "vimeoTitle");
       f.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share"; f.allowFullscreen = true;
-      f.referrerPolicy = "strict-origin-when-cross-origin"; f.loading = "lazy"; return f; };
+      f.referrerPolicy = "strict-origin-when-cross-origin"; f.loading = "lazy";
+      const w = el("div","vfw"), a = el("a","",tr("openOn", { host: kind === "youtube" ? "YouTube" : "Vimeo" })); a.href = src; a.target = "_blank"; a.rel = "noopener";
+      w.append(f, a); return w; };
     if (autoLoad()) return embed(false);
     const host = kind === "youtube" ? "youtube-nocookie.com" : "player.vimeo.com";
     const c = card("▶", tr(kind === "youtube" ? "ytTitle" : "vimeoTitle"), tr("clickLoad", { host })); c.classList.add("click");
@@ -1150,9 +1375,25 @@ function txDialog(tx, extra) {
     const m = el("div","modal"), b = el("div","box"); m.append(b); m.onclick = e => { if (e.target === m) close(); };
     const close = () => { closeModal(m); res(false); };
     b.append(el("h3","",tx.title));
-    const info = el("div","meta"); info.append(el("span","",`${CFG.realm}.${tx.func}`), el("span","", tx.send ? tr("cost", { n: fmtN(parseInt(tx.send)) }) : tr("free"))); b.append(info);
-    b.append(el("div","meta", tr("netCost", { g: fmtN(feeOf(tx.func)), d: CFG.deposit[tx.func] || "?" })));
+    b.append(el("div","meta",`${CFG.realm}.${tx.func}`));
     if (extra) b.append(extra);
+    const costs = el("div","costs"), warn = el("div","warn"); warn.hidden = true; b.append(costs, warn);
+    let bal = null;
+    const paint = () => {
+      const send = parseInt(tx.send) || 0, gas = feeOf(tx.func), dep = CFG.deposit[tx.func] || "?";
+      const depMax = Math.round(parseFloat(String(dep).split("–").pop()) * 1e6) || 0, total = send + gas + depMax;
+      const tot = el("div","tot",tr("costTotal", { t: fmtN(total) }));
+      costs.replaceChildren(el("div","", send ? tr("cost", { n: fmtN(send) }) : tr("free")), el("div","",tr("costGas", { g: fmtN(gas), n: gasOf(tx.func) / 1e6 })),
+        el("div","",tr("costDep", { d: String(dep).split("–").map(x => isNaN(x) ? x : (+x).toLocaleString(LANG)).join("–") })), tot);
+      if (bal != null) costs.append(el("div", bal < total ? "bad" : "", tr("costBal", { b: fmtN(bal) }) + (bal < total ? " — " + tr("costLow") : "")));
+      costs.append(el("small","",tr("costNote")));
+      const p = b.querySelector("pre"); if (p) p.textContent = gnokeyCmd(tx);
+    };
+    b.addEventListener("input", paint); paint();
+    if (wallet.addr) balanceOf(wallet.addr).then(v => { bal = v; paint(); }, () => {});
+    loadWriter().then(w => { if (w.active && w.active !== CFG.realm) { warn.textContent = tr("writerBad", { r: w.active, me: CFG.realm }); warn.hidden = false; ad.disabled = true; } }, () => {});
+    const st = el("div","txst"); st.hidden = true; b.append(st);
+    const status = (msg, hash) => { st.hidden = false; st.replaceChildren(el("div","",msg)); if (hash) st.append(el("code","",tr("txHash", { h: hash }))); };
     const act = el("div","kv"); act.style.marginTop = "14px";
     const ad = el("button","btn pri", hasAdena() ? tr("signAdena") : tr("adenaMissing")); ad.disabled = !hasAdena();
     ad.onclick = async () => {
@@ -1160,11 +1401,26 @@ function txDialog(tx, extra) {
       try {
         if (!wallet.addr && !(await connect())) throw new Error(tr("notConnected"));
         const r = await adena.DoContract({ messages: [{ type: "/vm.m_call", value: { caller: wallet.addr, send: tx.send || "", pkg_path: CFG.realm, func: tx.func, args: tx.args } }], gasFee: feeOf(tx.func), gasWanted: gasOf(tx.func) });
-        if (r && (r.status === "failure" || (r.code && r.code !== 0 && r.status !== "success"))) throw new Error([r.type, r.message, JSON.stringify(r.data || {})].join(" "));
+        const d = (r && r.data) || {}, hash = d.hash || (d.result && d.result.hash) || "";
+        let h = +(d.height || (d.result && d.result.height) || 0);
+        const bad = r && (r.status === "failure" || (r.code && r.code !== 0 && r.status !== "success"));
+        if (bad && !UNKNOWN.test([r.type, r.message].join(" "))) throw new Error([r.type, r.message, JSON.stringify(d)].join(" "));
+        if (bad || !h) {
+          // the wallet gave up waiting, or returned no block: look the transaction up by hash before calling it done
+          if (!hash) throw Object.assign(new Error("unknown"), { unknown: true });
+          status(tr("txChecking"), hash); ad.textContent = tr("txChecking");
+          const x = await txByHash(hash, 60000);
+          if (!x) throw Object.assign(new Error("unknown"), { unknown: true, hash });
+          if (x.error) throw new Error(x.error);
+          h = x.height;
+        }
         closeModal(m); res(true);
-        const h = +((r && r.data && (r.data.height || (r.data.result && r.data.result.height))) || 0);
-        toast(h ? tr("confirmed", { h }) : tr("txSent")); afterTx(h);
-      } catch (e) { ad.disabled = false; ad.textContent = tr("signAdena"); toast(tr("failed", { m: errText(e) }), 6000); }
+        toast(tr("confirmed", { h })); afterTx(h);
+      } catch (e) {
+        ad.textContent = tr("signAdena");
+        if (e.unknown || UNKNOWN.test(String(e && e.message || e))) { status(tr("txUnknown"), e.hash); afterTx(0); }   // no retry button: the first one may still land
+        else { ad.disabled = false; toast(tr("failed", { m: errText(e) }), 6000); }
+      }
     };
     const cp = el("button","btn",tr("copyCmd"));
     const pre = el("pre","",gnokeyCmd(tx));
@@ -1174,14 +1430,46 @@ function txDialog(tx, extra) {
     openModal(m, b, close);
   });
 }
+// wallet/RPC errors after which the transaction may or may not have been included
+const UNKNOWN = /time ?out|timed out|deadline|network ?error|failed to fetch|ECONN|50[234]/i;
+// look a transaction up by hash on the RPC node: { height, error } once included, null if not found within ms
+async function txByHash(hash, ms) {
+  const q = /^[0-9a-f]{64}$/i.test(hash) ? "0x" + hash : '"' + hash + '"', t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    try { const j = await (await fetch(CFG.rpc + "/tx?hash=" + encodeURIComponent(q), { signal: AbortSignal.timeout(CFG.timeoutMs) })).json();
+      if (j.result) { const rb = (j.result.tx_result || {}).ResponseBase || {}; return { height: +j.result.height, error: rb.Error ? (rb.Log || "transaction failed") : null }; } } catch (_) {}
+    await new Promise(ok => setTimeout(ok, 2500));
+  }
+  return null;
+}
 const call = (title, func, args, send, extra) => txDialog({ title, func, args: args.map(String), send }, extra);
-function doVote(t, r, up) { return call(tr(up ? "upvote" : "downvote"), "Vote", [t, r, up], "").then(); }
+async function doVote(t, r, up) {
+  let cur = 0; try { cur = (await myVotes(t, [r])).get(r) || 0; } catch (_) {}   // fresh read: a vote sent earlier may have landed meanwhile
+  const again = cur === (up ? 1 : -1);
+  return call(tr(again ? (up ? "unUpvote" : "unDownvote") : (up ? "upvote" : "downvote")), "Vote", [t, r, up], "", again ? el("div","warn",tr("voteWithdraw")) : null);
+}
 function doTip(t, r) {
   const inp = el("input","f"); inp.type = "number"; inp.min = 0.0001; inp.step = "any"; inp.value = "0.1";
   const w = el("div"); w.append(el("label","",tr("tipLabel")), inp);
   const tx = { title: tr("tipTitle"), func: "Tip", args: [String(t), String(r)], get send() { return Math.max(100, Math.round(parseFloat(inp.value || 0) * 1e6)) + "ugnot"; } };
-  inp.oninput = () => { const p = $(".modal pre"); if (p) p.textContent = gnokeyCmd(tx); };
   return txDialog(tx, w);
+}
+
+/* ================= drafts (this device only) ================= */
+const draft = {
+  key: k => "tc.draft." + CFG.realm + ":" + k,
+  get: k => { try { return JSON.parse(localStorage.getItem(draft.key(k))) || {}; } catch (_) { return {}; } },
+  set: (k, v) => { if (Object.values(v).some(x => x && String(x).trim() && x !== "0")) localStorage.setItem(draft.key(k), JSON.stringify(v)); else localStorage.removeItem(draft.key(k)); },
+  clear: k => localStorage.removeItem(draft.key(k)),
+};
+// keeps a draft of the given fields; shows "saved on this device · discard"
+function drafted(k, fields, onDiscard) {
+  const d = draft.get(k); Object.entries(fields).forEach(([n, f]) => { if (d[n] != null && (f.tagName !== "SELECT" || [...f.options].some(o => o.value == d[n]))) f.value = d[n]; });
+  const bar = el("div","draft"), x = el("button","btn sm ghost",tr("draftDiscard")); x.type = "button"; bar.append(el("span","",tr("draftSaved")), x);
+  const save = () => { const v = {}; Object.entries(fields).forEach(([n, f]) => v[n] = f.value); draft.set(k, v); bar.hidden = !localStorage.getItem(draft.key(k)); };
+  Object.values(fields).forEach(f => f.addEventListener(f.tagName === "SELECT" ? "change" : "input", save));
+  x.onclick = () => { draft.clear(k); Object.values(fields).forEach(f => f.value = f.tagName === "SELECT" ? f.options[0].value : ""); bar.hidden = true; onDiscard && onDiscard(); };
+  bar.hidden = !localStorage.getItem(draft.key(k)); return bar;
 }
 
 /* ================= views ================= */
@@ -1221,9 +1509,9 @@ function threadRow(t) {
 }
 async function listView(path, q, title, showHero) {
   loading();
-  const sort = q.get("sort") ? (q.get("sort") === "top" ? "top" : "new") : (localStorage.getItem("tc.sort") === "top" ? "top" : "new"), page = +q.get("page") || 1;
+  const SORTS = ["new","top","week"], sort = SORTS.find(x => x === (q.get("sort") || localStorage.getItem("tc.sort"))) || "new", page = +q.get("page") || 1;
   localStorage.setItem("tc.sort", sort); localStorage.setItem("tc.last", path.startsWith("tag/") ? path : "");
-  let d, tags; try { [d, tags] = await Promise.all([loadList(path, sort, page), loadTags().catch(() => [])]); } catch (e) { return fail(e); }
+  let d, tags; try { [d, tags] = await Promise.all([sort === "week" ? loadWeek(path) : loadList(path, sort, page), loadTags().catch(() => [])]); } catch (e) { return fail(e); }
   const f = document.createDocumentFragment();
   if (showHero) {
     const hero = el("div","hero"); const h1 = el("h1","",tr("heroA")); h1.append(el("span","",tr("heroB"))); hero.append(h1, el("p","",tr("heroP")));
@@ -1234,11 +1522,12 @@ async function listView(path, q, title, showHero) {
   if (cur && !names.includes(cur)) names.push(cur);
   names.forEach(g => { const a = el("a","chip" + (g === cur ? " on" : ""),"#" + g); a.href = "#/tag/" + g; chips.append(a); }); f.append(chips);
   const bar = el("div","bar"); bar.append(el("h2","",title), el("span","grow"));
-  const tabs = el("div","tabs"); ["new","top"].forEach(s => { const a = el("a", s === sort ? "on" : "", s === "new" ? tr("newest") : tr("top")); a.href = href(path, { sort: s }); tabs.append(a); });
+  const tabs = el("div","tabs"); SORTS.forEach(s => { const a = el("a", s === sort ? "on" : "", tr({ new: "newest", top: "top", week: "weekTop" }[s])); a.href = href(path, { sort: s }); tabs.append(a); });
   bar.append(tabs); f.append(bar);
   if (!d.rows.length) f.append(el("div","empty", path === "" ? tr("noThreadsHome") : tr("nothingHere")));
   d.rows.forEach(t => f.append(threadRow(t)));
-  f.append(pager(d.page, d.pages, p => href(path, { sort, page: p })));
+  if (sort === "week") { if (d.more) f.append(el("div","scope",tr("weekMore", { n: WEEK_PAGES * CFG.pageSize }))); }
+  else f.append(pager(d.page, d.pages, p => href(path, { sort, page: p })));
   markCurrent(f); view(f);
 }
 async function searchView(q) {
@@ -1246,7 +1535,7 @@ async function searchView(q) {
   loading(); let sr; try { sr = await loadSearch(term); } catch (e) { return fail(e); }
   const f = document.createDocumentFragment(); const bar = el("div","bar"); bar.append(el("h2","",tr("searchH", { q: term }))); f.append(bar);
   const rows = sr.rows; if (!rows.length) f.append(el("div","empty",tr("noResults")));
-  rows.forEach(t => f.append(threadRow(t))); view(f);
+  rows.forEach(t => f.append(threadRow(t))); f.append(el("div","scope",tr("searchScope", { n: 500, m: 50 }))); view(f);
 }
 function postCard(p, t, rid) {
   const c = el("article","post" + (rid ? "" : " op")); if (rid) c.id = "r" + rid;
@@ -1255,10 +1544,11 @@ function postCard(p, t, rid) {
   if (rid) h.append(el("span","","#" + rid)); c.append(h, mdEl(p.body));
   const f = el("div","post-f"); const v = el("div","vote");
   const up = el("button","","▲"), dn = el("button","","▼"); up.title = tr("upvote"); dn.title = tr("downvote"); up.setAttribute("aria-label", tr("upvote")); dn.setAttribute("aria-label", tr("downvote"));
+  dn.classList.add("dn"); up.dataset.vote = dn.dataset.vote = rid || 0; up.setAttribute("aria-pressed","false"); dn.setAttribute("aria-pressed","false");
   up.onclick = () => doVote(t, rid || 0, true); dn.onclick = () => doVote(t, rid || 0, false);
   v.append(up, el("b","",(p.score > 0 ? "+" : "") + p.score), dn); f.append(v);
   const tip = el("button","btn sm ghost",tr("tip") + (p.tips ? " · " + fmtN(p.tips) + " GNOT" : "")); tip.onclick = () => doTip(t, rid || 0); f.append(tip);
-  if (rid) { const rp = el("button","btn sm ghost",tr("reply")); rp.onclick = () => { replyQuote.value = rid; $("#rbody").focus(); $("#rform").scrollIntoView({ behavior: "smooth", block: "center" }); updQuote(); }; f.append(rp); }
+  if (rid) { const rp = el("button","btn sm ghost",tr("reply")); rp.onclick = () => { replyQuote.value = rid; replyQuote.dispatchEvent(new Event("change")); $("#rbody").focus(); $("#rform").scrollIntoView({ behavior: "smooth", block: "center" }); }; f.append(rp); }
   const lk = el("button","btn sm ghost","🔗"); lk.title = tr("copyLink"); lk.setAttribute("aria-label", tr("copyLink"));
   lk.onclick = () => navigator.clipboard.writeText(location.href.split("#")[0] + "#/t/" + t + (rid ? "/r/" + rid : "")).then(() => toast(tr("linkCopied")), () => toast(tr("copyFailed")));
   f.append(lk); c.append(f); return c;
@@ -1298,12 +1588,16 @@ async function threadView(id, q, focus) {
   updQuote = () => { const r = d.replies.find(x => x.id == replyQuote.value); qp.style.display = r ? "" : "none"; if (r) qp.textContent = r.body.slice(0, 140); };
   replyQuote.onchange = updQuote; form.append(replyQuote, qp);
   const comp = composer("rbody", CFG.maxBody); form.append(comp.box);
+  const dk = "t" + id; form.append(drafted(dk, { body: comp.ta, quote: replyQuote }, () => { comp.upd(); updQuote(); })); comp.upd(); updQuote();
   const send = el("button","btn pri",tr("postReply") + " · " + fmtN(CFG.feeReply) + " GNOT"); send.style.marginTop = "12px";
   send.onclick = () => { const b = comp.ta.value.trim(); if (!b) return toast(tr("writeFirst")); if (u8len(b) > CFG.maxBody) return toast(tr("tooLong"));
-    call(tr("postReply"), "Reply", [id, replyQuote.value, b], CFG.feeReply + "ugnot"); };
+    call(tr("postReply"), "Reply", [id, replyQuote.value, b], CFG.feeReply + "ugnot").then(ok => { if (ok) draft.clear(dk); }); };
   form.append(send); f.append(form); markCurrent(f); view(f);
   startPoll(id, sort, page, d.total);
   if (focus) { const x = $("#r" + focus); if (x) { x.scrollIntoView({ block: "center", behavior: "instant" }); x.classList.add("flash"); keepInView(x); } }
+  myVotes(id, [0, ...d.replies.map(r => r.id)]).then(v => app.querySelectorAll(".vote button[data-vote]").forEach(btn => {
+    const on = v.get(+btn.dataset.vote) === (btn.classList.contains("dn") ? -1 : 1); btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on);
+  }), () => {});
 }
 function composer(id, max) {
   const box = el("div"); const lab = el("label","",tr("msgLabel"));
@@ -1315,8 +1609,8 @@ function composer(id, max) {
   const vb = el("button","btn sm",tr("insertMedia")); vb.type = "button";
   vb.onclick = async () => { const u = await askDialog(tr("insertMedia"), tr("mediaPrompt"), ""); if (!u || !u.trim()) return;
     const url = safeUrl(u.trim()), k = url && kindOf(url); if (!k) return toast(tr("unsupportedUrl"));
-    ta.value += (ta.value && !ta.value.endsWith("\n") ? "\n\n" : "") + "![" + k.kind + "](" + u.trim() + ")\n"; upd(); ta.focus(); };
-  split.append(ta, pv); box.append(lab, split, cnt, vb); upd(); return { box, ta };
+    ta.value += (ta.value && !ta.value.endsWith("\n") ? "\n\n" : "") + "![" + k.kind + "](" + u.trim() + ")\n"; ta.dispatchEvent(new Event("input")); upd(); ta.focus(); };
+  split.append(ta, pv); box.append(lab, split, cnt, vb); upd(); return { box, ta, upd };
 }
 function newView() {
   document.title = tr("newThreadH") + " · Thoughtcrime";
@@ -1324,10 +1618,11 @@ function newView() {
   f.append(el("label","",tr("titleLabel"))); const ti = el("input","f"); ti.maxLength = 120; f.append(ti);
   f.append(el("label","",tr("tagsLabel"))); const tg = el("input","f"); tg.placeholder = "gno, video"; f.append(tg);
   const comp = composer("nbody", CFG.maxBody); f.append(comp.box);
+  f.append(drafted("new", { title: ti, tags: tg, body: comp.ta }, () => comp.upd())); comp.upd();
   const go = el("button","btn pri",tr("createThread") + " · " + fmtN(CFG.feeThread) + " GNOT"); go.style.marginTop = "12px";
   go.onclick = () => { const t = ti.value.trim(), b = comp.ta.value.trim(); if (!t || !b) return toast(tr("titleMsgReq"));
     if (u8len(t) > CFG.maxTitle) return toast(tr("titleLong")); if (u8len(b) > CFG.maxBody) return toast(tr("msgLong"));
-    call(tr("createThread"), "CreateThread", [t, b, tg.value.trim().toLowerCase().replace(/\s+/g,"")], CFG.feeThread + "ugnot").then(ok => { if (ok) location.hash = "#/"; }); };
+    call(tr("createThread"), "CreateThread", [t, b, tg.value.trim().toLowerCase().replace(/\s+/g,"")], CFG.feeThread + "ugnot").then(ok => { if (ok) { draft.clear("new"); location.hash = "#/"; } }); };
   f.append(go); view(f);
 }
 async function userView(addr, q) {
@@ -1369,7 +1664,16 @@ const th = localStorage.getItem("tc.theme"); if (th === "dark") document.documen
 $("#theme").onclick = () => { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; localStorage.setItem("tc.theme", n); };
 $("#fr").textContent = CFG.realm; $("#gw").href = CFG.gnoweb + REALM_URL;
 $("#ri").value = CFG.realm;
-function paintRealm() { const b = $("#rb"); b.hidden = CFG.realm === CFG.defaultRealm; if (!b.hidden) b.textContent = tr("realmCustom", { r: CFG.realm }); }
+let writer = null;
+function paintRealm() {
+  const b = $("#rb"), bad = writer && writer.active && writer.active !== CFG.realm;
+  b.hidden = !bad && CFG.realm === CFG.defaultRealm;
+  b.textContent = bad ? tr("writerBad", { r: writer.active, me: CFG.realm }) : tr("realmCustom", { r: CFG.realm });
+  const w = $("#wr"); w.replaceChildren();
+  if (writer && writer.active) w.append(el("div","",tr("writerOk", { r: writer.active })));
+  if (writer && writer.pending) w.append(el("div","",tr("writerPending", { r: writer.pending, t: new Date(writer.at * 1000).toLocaleString(LANG, { dateStyle: "medium", timeStyle: "short" }) })));
+}
+{ const getWriter = n => loadWriter().then(w => { writer = w; paintRealm(); }, () => { if (n) setTimeout(() => getWriter(n - 1), 5000); }); getWriter(3); }
 const reloadClean = () => { if (location.search) location.assign(location.pathname + "#/"); else { location.hash = "#/"; location.reload(); } };
 $("#rf").onsubmit = e => { e.preventDefault(); const v = $("#ri").value.trim();
   if (!REALM_RE.test(v)) return toast(tr("realmBad"));
