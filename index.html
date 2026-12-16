@@ -230,17 +230,18 @@ main:focus{outline:none}
 /* ================= CONFIG — edit these to point to another deployment ================= */
 const CFG = {
   realm:  "gno.land/r/nym-thoughtcrime001/tc/v1",   // default logic realm; overridable at runtime, see "Realm" in the footer or ?realm=
-  rpc:    "https://rpc.onyx.testnets.gno.land:443",
-  chain:  "onyx-1",
-  gnoweb: "https://onyx.testnets.gno.land",
+  rpc:    "https://rpc.gno.land:443",           // Gno.land mainnet
+  chain:  "gnoland-1",
+  chainName: "Gno.land mainnet",
+  gnoweb: "https://gno.land",
   ipfs:   "https://ipfs.io/ipfs/",          // gateway used for ipfs:// links
   feeThread: 100000, feeReply: 10000,        // ugnot; defaults, replaced at startup by the realm's FeesJSON() (owner-adjustable)
   maxBody: 4096, maxTitle: 120, pageSize: 10, pollMs: 30000,
-  // gas limits per function (measured on onyx-1: worst case ~52M for a thread with several new tags, ~10M for the rest) and the price offered per gas unit
+  // gas limits per function (measured on the onyx-1 testnet, to be re-measured on gnoland-1: worst case ~52M for a thread with several new tags, ~10M for the rest) and the price offered per gas unit
   // (2x the chain minimum of 1ugnot/1000gas); unused gas is not refunded, so keep these tight
   gas: { CreateThread: 65000000, Reply: 15000000, Vote: 15000000, Tip: 13000000, SetNickname: 12000000, SetBio: 12000000 },
   gasPrice: 0.002,
-  // storage deposit (GNOT) measured on onyx-1 for the state each call adds; a new tag or a first post by an author costs more
+  // storage deposit (GNOT) measured on onyx-1 (100 ugnot/byte, the same on gnoland-1) for the state each call adds; a new tag or a first post by an author costs more
   deposit: { CreateThread: "1–5", Reply: "0.2–0.35", Vote: "0.1–0.25", Tip: "0", SetNickname: "0.3", SetBio: "0.01–0.3" },
   timeoutMs: 15000,
 };
@@ -1313,7 +1314,7 @@ async function connect() {
   if (!hasAdena()) { toast(tr("noAdena")); return null; }
   try {
     await adena.AddEstablish("Thoughtcrime");
-    try { await adena.AddNetwork({ chainId: CFG.chain, chainName: "Gno Onyx testnet", rpcUrl: CFG.rpc }); } catch (_) {}
+    try { await adena.AddNetwork({ chainId: CFG.chain, chainName: CFG.chainName, rpcUrl: CFG.rpc }); } catch (_) {}
     try { await adena.SwitchNetwork(CFG.chain); } catch (_) {}
     const a = await adena.GetAccount(); wallet.addr = a && a.data && a.data.address;
     if (wallet.addr) localStorage.setItem("tc.addr", wallet.addr);

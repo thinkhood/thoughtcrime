@@ -298,7 +298,7 @@ await t('RPC down: error offers retry and the same page in GnoWeb', async () => 
   const p = await newPage(); let down = true;
   await p.context().unroute('**/abci_query**'); await p.context().route('**/abci_query**', r => down ? r.abort() : mockRpc(r));
   await p.goto(BASE + '#/t/1'); await p.waitForSelector('.err button');
-  eq(await p.locator('.err a.btn').getAttribute('href'), 'https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1:t/1');
+  eq(await p.locator('.err a.btn').getAttribute('href'), 'https://gno.land/r/nym-thoughtcrime001/tc/v1:t/1');
   down = false; await p.locator('.err button').click(); await p.waitForSelector('.post.op');
 });
 await t('thread not found / search / user pages', async () => {

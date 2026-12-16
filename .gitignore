@@ -3,3 +3,4 @@ node_modules/
 frontend/test/node_modules/
 .env
 bin/
+/.dev/

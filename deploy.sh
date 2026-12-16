@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Thoughtcrime to the Gno testnet Onyx (onyx-1).
+# Deploy Thoughtcrime to Gno: mainnet (gnoland-1) by default, or testnet Onyx (onyx-1) with NET=onyx.
 # Usage: ./deploy.sh [key-name] [namespace-path] [logic-name] [what]
 #   namespace-path  default gno.land/r/thoughtcrime   (you need the namespace registered;
 #                   a sub-path such as gno.land/r/nym-x001/tc2 works for test deployments)
@@ -18,8 +18,18 @@ KEY=${1:-perun}
 NS=${2:-gno.land/r/thoughtcrime}
 LOGIC=${3:-v1}
 WHAT=${4:-all}
-REMOTE=https://rpc.onyx.testnets.gno.land:443
-CHAIN=onyx-1
+# Network: mainnet by default; for the Onyx testnet: NET=onyx ./deploy.sh ...
+# SIMULATE=only runs the transactions on the node without broadcasting (prints gas and deposit).
+NET=${NET:-mainnet}
+case $NET in
+  onyx)    REMOTE=https://rpc.onyx.testnets.gno.land:443; CHAIN=onyx-1 ;;
+  mainnet) REMOTE=https://rpc.gno.land:443; CHAIN=gnoland-1 ;;
+  *) echo "unknown NET=$NET (onyx|mainnet)" >&2; exit 1 ;;
+esac
+GAS_WANTED=${GAS_WANTED:-100000000}
+# 200000ugnot for 100M gas = 2ugnot/1000gas (chain minimum 1); lower GAS_WANTED (~50M suffices for v1) to pay less
+GAS_FEE=${GAS_FEE:-200000ugnot}
+SIMULATE=${SIMULATE:-test}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 # gnokey v1.7.1+ is required (older ones fail with "non-canonical encoding of std.Tx");
 # prefer the one installed into ./bin by: GOBIN=$PWD/bin go install github.com/gnolang/gno/gno.land/cmd/gnokey@latest
@@ -59,6 +69,6 @@ for d in config storage "$LOGIC"; do (cd "$BUILD/$d" && gno lint . && gno test .
 for d in $DIRS; do
   echo "== addpkg $NS/$d"
   (cd "$BUILD/$d" && "$GNOKEY" maketx addpkg -pkgpath "$NS/$d" -pkgdir . \
-    -gas-fee 1000000ugnot -gas-wanted 100000000 -broadcast \
+    -gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" -broadcast -simulate "$SIMULATE" \
     -chainid "$CHAIN" -remote "$REMOTE" "$KEY")
 done

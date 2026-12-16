@@ -9,13 +9,14 @@ Threads, replies, votes, tips, nicknames and tags are stored in Gno realms. Anyo
 | | |
 |---|---|
 | **Web app** | https://thinkhood.github.io/thoughtcrime/ |
-| **Live on testnet (GnoWeb)** | https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1 |
+| **Live on mainnet (GnoWeb)** | https://gno.land/r/nym-thoughtcrime001/tc/v1 |
 | **Demo video** | _coming soon_ |
 | **Source** | https://github.com/thinkhood/thoughtcrime (MIT) |
-| Logic realm | [`gno.land/r/nym-thoughtcrime001/tc/v1`](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1) |
-| Storage realm | [`gno.land/r/nym-thoughtcrime001/tc/storage`](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/storage) |
-| Config realm | [`gno.land/r/nym-thoughtcrime001/tc/config`](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/config) |
-| Network | Gno.land testnet **onyx-1** (RPC `https://rpc.onyx.testnets.gno.land:443`) |
+| Logic realm | [`gno.land/r/nym-thoughtcrime001/tc/v1`](https://gno.land/r/nym-thoughtcrime001/tc/v1) |
+| Storage realm | [`gno.land/r/nym-thoughtcrime001/tc/storage`](https://gno.land/r/nym-thoughtcrime001/tc/storage) |
+| Config realm | [`gno.land/r/nym-thoughtcrime001/tc/config`](https://gno.land/r/nym-thoughtcrime001/tc/config) |
+| Network | Gno.land mainnet **gnoland-1** (RPC `https://rpc.gno.land:443`) |
+| Earlier testnet deployment | same paths on [onyx-1](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1), where the costs in [TESTING.md](TESTING.md) were measured |
 
 Built for the **Gnome Tavern** hackathon (DoraHacks, 2026).
 
@@ -31,9 +32,9 @@ The same data is visible in this app, in GnoWeb and in any other client. The rul
 
 ## Try it in 60 seconds
 
-1. **Read, with no wallet:** open the [welcome thread in the web app](https://thinkhood.github.io/thoughtcrime/#/t/3), then [the same thread in GnoWeb](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/v1:t/3). Both read the same realm.
-2. **Write:** install [Adena](https://adena.app), get free testnet GNOT from the [faucet](https://faucet.gno.land), open the [web app](https://thinkhood.github.io/thoughtcrime/) and click **New thread**. The dialog shows the full cost before you sign. After signing, the app shows the block number and refreshes once the public RPC node has caught up.
-3. **Check the chain:** [`storage`](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/storage) shows which logic realm may write and any pending change. [TESTING.md](TESTING.md) lists real transactions from two accounts, with hashes and balance checks.
+1. **Read, with no wallet:** open the [web app](https://thinkhood.github.io/thoughtcrime/), then [the same forum in GnoWeb](https://gno.land/r/nym-thoughtcrime001/tc/v1). Both read the same realm.
+2. **Write:** install [Adena](https://adena.app), have some GNOT on Gno.land mainnet (a new thread needs about 1.3 GNOT, a reply about 0.4 GNOT; there is no mainnet faucet), open the [web app](https://thinkhood.github.io/thoughtcrime/) and click **New thread**. The dialog shows the full cost before you sign. After signing, the app shows the block number and refreshes once the public RPC node has caught up.
+3. **Check the chain:** [`storage`](https://gno.land/r/nym-thoughtcrime001/tc/storage) shows which logic realm may write and any pending change. [TESTING.md](TESTING.md) lists real transactions from two accounts, with hashes and balance checks.
 
 ---
 
@@ -123,17 +124,17 @@ To run the web app locally: `python3 -m http.server` in the repository root, the
 **Write with gnokey** (v1.7.1+ required; older versions fail with `non-canonical encoding of std.Tx`):
 
 ```sh
-R=https://rpc.onyx.testnets.gno.land:443
+R=https://rpc.gno.land:443
 P=gno.land/r/nym-thoughtcrime001/tc/v1
 
 gnokey maketx call -pkgpath $P -func CreateThread \
   -args "Hello" -args "First post in **markdown**" -args "gno,test" \
   -send 100000ugnot -gas-fee 130000ugnot -gas-wanted 65000000 \
-  -broadcast -chainid onyx-1 -remote $R mykey
+  -broadcast -chainid gnoland-1 -remote $R mykey
 
 gnokey maketx call -pkgpath $P -func Reply -args 1 -args 0 -args "A reply" \
   -send 10000ugnot -gas-fee 30000ugnot -gas-wanted 15000000 \
-  -broadcast -chainid onyx-1 -remote $R mykey
+  -broadcast -chainid gnoland-1 -remote $R mykey
 ```
 
 **Read the JSON API:**
@@ -165,16 +166,16 @@ Limits: body 4096 B, title 120 B, nickname 24 chars, bio 512 B, 5 tags × 24 cha
 | Vote | — | 0.03 GNOT | ≈ 0.1–0.25 GNOT for a first vote, 0 when changing it |
 | Tip | 1% of the amount | 0.026 GNOT | 0 |
 
-The storage deposit is the chain's charge for the state a transaction adds (100 ugnot per byte on onyx-1). Details and transaction hashes are in [TESTING.md](TESTING.md).
+The storage deposit is the chain's charge for the state a transaction adds (100 ugnot per byte, on onyx-1 and on gnoland-1 alike). Gas limits were measured on onyx-1 and are being re-checked on mainnet. Details and transaction hashes are in [TESTING.md](TESTING.md).
 
 ## Trust model and limitations
 
 - **Config owner.** The key that deployed the realms (`g1x5m2…9lm3r`) owns `config`. It can change fees within limits fixed in code and schedule a new writer. The same address is currently the `FeeRecipient`.
-- **Writer switch.** A new logic realm becomes the writer only 72 hours after it is scheduled. The switch emits an event and is shown on the [storage page](https://onyx.testnets.gno.land/r/nym-thoughtcrime001/tc/storage). The writer passes the author's address to storage, so a malicious future writer could post or vote in someone else's name. The delay exists so users can read the new code first. The current `v1` always uses the real signer.
-- **No edit or delete.** Posts cannot be removed through the forum, not even by the owner. That is a property of this code, not a guarantee about the chain: posts depend on the Gno.land network, and testnets can be reset.
+- **Writer switch.** A new logic realm becomes the writer only 72 hours after it is scheduled. The switch emits an event and is shown on the [storage page](https://gno.land/r/nym-thoughtcrime001/tc/storage). The writer passes the author's address to storage, so a malicious future writer could post or vote in someone else's name. The delay exists so users can read the new code first. The current `v1` always uses the real signer.
+- **No edit or delete.** Posts cannot be removed through the forum, not even by the owner. That is a property of this code, not a guarantee about the chain: posts depend on the Gno.land network. Mainnet is in beta, and the earlier testnet copy can be reset at any time.
 - **Public by design.** Posts, addresses, votes and tips are public. The RPC endpoint, GitHub Pages and media hosts can see requests made to them.
 - **Availability.** The web app depends on a reachable RPC endpoint (configurable in the footer). GnoWeb works without the app.
-- **Costs.** The storage deposit is the largest cost of posting (see above). Reducing it needs a new storage version, planned for mainnet.
+- **Costs.** The storage deposit is the largest cost of posting (see above). Reducing it needs a new storage version.
 
 ## Development
 
@@ -182,12 +183,16 @@ The storage deposit is the chain's charge for the state a transaction adds (100 
 # unit tests (GNOROOT pointing at a gno checkout)
 for d in config storage v1; do (cd $d && gno test .); done
 
-# frontend tests (Chromium + mocked RPC, 24 scenarios)
+# frontend tests (Chromium + mocked RPC, 33 scenarios)
 cd frontend/test && npm install && npx playwright install chromium && npm test
 
 # deploy all three realms under your namespace (rewrites paths, runs lint + tests, then addpkg)
-bash deploy.sh <key> gno.land/r/<namespace>/<subpath> [v1] [all|logic]
+bash deploy.sh <key> gno.land/r/<namespace>/<subpath> [v1] [all|logic]   # mainnet gnoland-1
+SIMULATE=only bash deploy.sh ...                                          # dry run: gas, nothing sent
+NET=onyx bash deploy.sh ...                                               # testnet onyx-1
 ```
+
+On mainnet a new package is first checked by the [package status service](https://gpas.gno.land) and enabled automatically about an hour later; the storage deposit is taken from the deploying key at that moment, so keep it funded until the package shows up in `vm/qpaths`.
 
 Live results on onyx-1 (two accounts, fees, tips, rejected calls) are in [TESTING.md](TESTING.md).
 
@@ -199,12 +204,13 @@ Done:
 - data/logic split with timelocked upgrades;
 - threads, replies, tags, votes, tips, profiles, search;
 - GnoWeb UI and JSON API, multilingual web app;
-- deployment on testnet, with costs measured and a live test from two accounts.
+- deployment on testnet, with costs measured and a live test from two accounts;
+- deployment on Gno.land mainnet (`gnoland-1`) under the same paths.
 
 Next:
-1. Storage v2 with less per-object overhead (cheaper posts), deployed for mainnet.
+1. Storage v2 with less per-object overhead (cheaper posts).
 2. Move `FeeRecipient` into `config`.
-3. Request the `thoughtcrime` namespace from GovDAO for mainnet.
+3. Request the `thoughtcrime` namespace from GovDAO (vanity names on mainnet are granted only through `ProposeNewName` in `r/sys/namereg/v0`).
 4. Publish the web app on IPFS.
 5. Open questions: editing or deleting one's own posts, spam moderation without censorship, and continuity if the config owner key is lost.
 
