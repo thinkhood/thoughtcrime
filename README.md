@@ -10,7 +10,7 @@ Threads, replies, votes, tips, nicknames and tags are stored in Gno realms. Anyo
 |---|---|
 | **Web app** | https://thinkhood.github.io/thoughtcrime/ |
 | **Live on mainnet (GnoWeb)** | https://gno.land/r/nym-thoughtcrime001/tc/v1 |
-| **Demo video** | _coming soon_ |
+| **Demo video** | https://thoughtcrime.protonpages.com/throughtcrime.mp4 |
 | **Source** | https://github.com/thinkhood/thoughtcrime (MIT) |
 | Logic realm | [`gno.land/r/nym-thoughtcrime001/tc/v1`](https://gno.land/r/nym-thoughtcrime001/tc/v1) |
 | Storage realm | [`gno.land/r/nym-thoughtcrime001/tc/storage`](https://gno.land/r/nym-thoughtcrime001/tc/storage) |
