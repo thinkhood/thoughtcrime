@@ -62,6 +62,7 @@ Forums die in two ways: the operator stops paying for servers, or the operator (
 
 A single HTML file with no build step and no framework, talking directly to the chain RPC:
 
+- A familiar video-site layout: side menu, centred search, tag chips, a grid of covers, and a thread page with replies as comments and more threads beside it. A thread's cover is the first image, YouTube still or video frame in its opening post, otherwise a generated one (with "Load external media automatically" off, only allow-listed hosts are used).
 - Reads only through the JSON API (never by parsing `Render()` text, which malicious posts could spoof).
 - Writes through the **Adena** wallet, or shows a ready-to-paste `gnokey` command for every action.
 - Shows the cost before signing, line by line: forum fee, gas limit (not refunded), estimated storage deposit, the total needed and the connected wallet's balance. Gas limits and deposits are measured on the chain, not simulated per transaction.
@@ -73,7 +74,7 @@ A single HTML file with no build step and no framework, talking directly to the 
 - **9 languages** (EN, PL, KO, DE, FR, JA, ZH, ES, PT), light and dark themes, mobile layout, keyboard and screen-reader accessibility.
 - Media linked from posts (images, video, audio, YouTube/Vimeo, PDF, `ipfs://`) with a custom player. External media load right away (YouTube/Vimeo embed inline); readers who would rather not reveal their IP to media hosts can untick "Load external media automatically" and then load each item by click or allow-list its host. Media are linked, not stored on-chain.
 - Deep links to replies, a "new replies" banner, remembered tag and sort, a "This week" ranking (newest 100 threads of the past 7 days, by score). Search covers titles and opening posts of the 500 newest threads, and says so.
-- Covered by 33 Playwright scenarios with a mocked RPC (no network or wallet needed).
+- Covered by 34 Playwright scenarios with a mocked RPC (no network or wallet needed).
 
 ## Architecture: data separated from logic
 
@@ -183,7 +184,7 @@ The storage deposit is the chain's charge for the state a transaction adds (100 
 # unit tests (GNOROOT pointing at a gno checkout)
 for d in config storage v1; do (cd $d && gno test .); done
 
-# frontend tests (Chromium + mocked RPC, 33 scenarios)
+# frontend tests (Chromium + mocked RPC, 34 scenarios)
 cd frontend/test && npm install && npx playwright install chromium && npm test
 
 # deploy all three realms under your namespace (rewrites paths, runs lint + tests, then addpkg)

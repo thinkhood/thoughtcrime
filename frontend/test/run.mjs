@@ -242,7 +242,7 @@ await t('no block in wallet reply: result looked up by hash', async () => {
     body: JSON.stringify({ result: { hash: 'abc', height: '77', tx_result: { ResponseBase: { Error: null } } } }) }));
   await p.goto(BASE + '#/t/1'); await p.waitForSelector('.post.op');
   await p.evaluate(() => { window.__r = { code: 0, status: 'success', data: { hash: 'abc' } }; });
-  await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal'); await p.locator('.modal button.btn.pri').click();
+  await p.locator('.post.op .vote button').first().click(); await p.waitForSelector('.modal'); await p.locator('.modal button.btn.pri').click();
   await p.waitForSelector('.toast >> text=block 77');
 });
 await t('drafts: new thread survives reload; success clears it; discard', async () => {
@@ -264,7 +264,7 @@ await t('writer: footer shows active and pending realm; a mismatch warns and blo
     ok(await p.locator('#rb').isHidden(), 'banner');
     state.writer = 'gno.land/r/nym-thoughtcrime001/tc/v2'; p = await newPage({}, fakeAdena()); await p.goto(BASE + '#/t/1'); await p.waitForSelector('#rb:not([hidden])');
     ok((await p.locator('#rb').innerText()).includes('accepts writes only from gno.land/r/nym-thoughtcrime001/tc/v2'));
-    await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal .warn:not([hidden])'); ok(await p.locator('.modal button.btn.pri').isDisabled()); }
+    await p.locator('.post.op .vote button').first().click(); await p.waitForSelector('.modal .warn:not([hidden])'); ok(await p.locator('.modal button.btn.pri').isDisabled()); }
   finally { state.pending = ['', 0]; state.writer = null; }
 });
 await t('browsing: search scope note; "This week" ranks recent threads by score', async () => {
@@ -287,7 +287,7 @@ await t('Adena tx: gas passed to wallet, view refreshes once the RPC node reache
     body: JSON.stringify({ result: { sync_info: { latest_block_height: String(height++) } } }) }));
   p.on('request', q => { if (q.url().includes('abci_query')) qevals++; });
   await p.goto(BASE + '#/t/1'); await p.waitForSelector('.post.op');
-  await p.locator('button', { hasText: '▲' }).first().click(); await p.waitForSelector('.modal');
+  await p.locator('.post.op .vote button').first().click(); await p.waitForSelector('.modal');
   await p.locator('.modal button.btn.pri').click(); await p.waitForSelector('.toast');
   ok((await p.locator('.toast').innerText()).includes('block 42'));
   const call = (await p.evaluate(() => window.__calls))[0]; eq([call.gasFee, call.gasWanted, call.messages[0].value.func], [30000, 15000000, 'Vote']);
@@ -305,6 +305,15 @@ await t('thread not found / search / user pages', async () => {
   const p = await newPage(); await p.goto(BASE + '#/t/99'); await p.waitForSelector('.empty'); ok((await p.locator('.empty').innerText()).includes('not found'));
   await p.goto(BASE + '#/search?q=second'); await p.waitForSelector('.row'); eq(await p.locator('.row').count(), 1);
   await p.goto(BASE + '#/u/' + A1); await p.waitForSelector('.card'); ok((await p.locator('.card').innerText()).includes('bio text'));
+});
+
+await t('covers: the graphic of the opening post, otherwise a generic one; autoload off keeps it generic', async () => {
+  let p = await newPage(); await p.goto(BASE); await p.waitForSelector('.row .thumb video');   // thread 1 links a video, thread 2 has no graphic
+  eq(await p.locator('.row .thumb').count(), 2); eq(await p.locator('.row .thumb video, .row .thumb img').count(), 1); eq(await p.locator('.row .thumb .gen').count(), 2);
+  eq(await p.evaluate(() => [coverOf('a ![x](https://media.test/i.png)').u, coverOf('https://youtu.be/dQw4w9WgXcQ').u, coverOf('```\nhttps://media.test/i.png\n```')]),
+    ['https://media.test/i.png', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', null]);
+  p = await newPage({}, () => localStorage.setItem('tc.autoload', '0')); await p.goto(BASE); await p.waitForSelector('.row');
+  await p.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('tc.cover.'))); eq(await p.locator('.thumb video, .thumb img').count(), 0); eq(p.errs, []);
 });
 
 await browser.close(); server.close();
